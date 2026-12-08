@@ -573,7 +573,7 @@ function makeDb(fs,F,code){
   const wrap=s=>({id:s.id,exists:s.exists(),data:()=>s.data(),metadata:s.metadata});
   const ref=r=>({id:r.id,path:r.path,get:async()=>wrap(await F.getDoc(r)),
     set:d=>soon(F.setDoc(r,d)),update:d=>soon(F.setDoc(r,d,{merge:true})),delete:()=>soon(F.deleteDoc(r)),
-    onSnapshot:(n,e)=>F.onSnapshot(r,s=>n(wrap(s)),e)});
+    onSnapshot:(n,e)=>F.onSnapshot(r,{includeMetadataChanges:true},s=>n(wrap(s)),e)});
   return{doc:p=>ref(F.doc(fs,P(p))),
     collection:p=>{const c=F.collection(fs,P(p));return{path:p,doc:id=>ref(id?F.doc(c,id):F.doc(c)),
       onSnapshot:(n,e)=>F.onSnapshot(c,s=>n({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()})),metadata:s.metadata}),e)}}};
