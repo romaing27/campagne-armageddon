@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campagne Armageddon</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d1a17">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Armageddon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: carnet de guerre de campagne, sec et lisible, ton des cartes de mission GW
+   IDEA: une carte de briefing imprimée sur papier cendré, tampons d'alliance
+   PICTURE: la chaîne volcanique d'Armageddon avec les 3 lieux de phase, colorés par qui les tient
+   COLOUR+TYPE: cendre claire / charbon la nuit, lave en accent ; bleu acier, vert ork, pourpre pillard ; Barlow Condensed + Barlow
+   LAYOUT: bandeau-carte, jauge d'ascendant, 3 colonnes d'alliance, onglets Batailles / Joueurs / Phases */
+:root{color-scheme:light dark;--bg:light-dark(#e4e0d8,#171513);--card:light-dark(#f4f1ec,#221f1c);--ink:light-dark(#1d1a17,#ece6dd);--mute:light-dark(#5f5850,#a59c90);--line:light-dark(#c9c2b6,#3a352f);--lava:light-dark(#c2410c,#f06a2a);--lib:light-dark(#2c5a8c,#6ea3dc);--opp:light-dark(#3f6e1f,#86c05a);--pil:light-dark(#7a2a6a,#cf7fbf)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+.band{padding:clamp(20px,4vw,48px) max(4vw,14px)}
+.wrap{max-width:1180px;margin:0 auto}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+.btn{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:transparent;border-radius:4px;cursor:pointer;font-weight:600}
+.btn.main{background:var(--lava);border-color:var(--lava);color:#fff}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--lava);outline-offset:2px}
+.muted{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--card);border-bottom:2px solid var(--ink)}
+.hero .wrap{display:grid;gap:18px}
+.kick{font:600 15px Barlow;color:var(--lava)}
+.hero h1{font-size:clamp(34px,6vw,52px)}
+.phaseTxt{max-width:68ch;margin:6px 0 0}
+.map{position:relative;width:100%;aspect-ratio:800/250;min-height:180px}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.tug{display:flex;height:34px;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden}
+.tug div{display:flex;align-items:center;justify-content:center;color:#fff;font:700 15px "Barlow Condensed";white-space:nowrap;transition:flex .6s}
+.tugL{display:flex;justify-content:space-between;font-size:14px;margin-top:4px;flex-wrap:wrap;gap:6px}
+#status{font-size:14px}
+</style>
+<header class="hero band">
+  <div class="wrap">
+    <div>
+      <div class="kick" id="kick">Campagne Armageddon</div>
+      <h1 id="phTitle">Chargement du front…</h1>
+      <p class="phaseTxt muted" id="phText"></p>
+    </div>
+    <div class="map"><svg id="map" role="img" aria-label="Les trois lieux de la campagne"></svg></div>
+    <div>
+      <h3 style="font-size:20px;margin-bottom:6px">Ascendant sur Armageddon <span class="muted" style="font:500 14px Barlow">· points narratifs</span></h3>
+      <div class="tug" id="tug"></div>
+      <div class="tugL" id="tugL"></div>
+    </div>
+    <div id="status" class="muted"></div>
+  </div>
+</header>
+
+<style>
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;padding:0 max(4vw,14px)}
+nav.tabs a{flex:none;padding:12px 14px;font:700 18px "Barlow Condensed";color:var(--mute);text-decoration:none;border-bottom:3px solid transparent}
+nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
+</style>
+<nav class="tabs"><div class="wrap">
+  <a href="#front">Front</a><a href="#partie">En partie</a><a href="#batailles">Batailles</a><a href="#joueurs">Joueurs</a><a href="#phases">Phases</a>
+</div></nav>
+
+<style>
+.view{display:none}.view.on{display:block}
+.allies{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.ally{background:var(--card);border:1.5px solid var(--line);border-top:8px solid var(--c);border-radius:4px;padding:16px}
+.ally h2{font-size:28px;color:var(--c)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stats b{display:block;font:700 30px "Barlow Condensed"}
+.stats span{font-size:13px;color:var(--mute)}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--c)}
+.roster{margin:12px 0 0;padding:0;list-style:none;font-size:15px}.roster li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--line)}
+.secH{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:30px 0 12px;flex-wrap:wrap}
+.secH h2{font-size:30px}
+.match{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--card);border:1.5px solid var(--line);border-radius:4px;padding:10px 14px;margin-bottom:8px}
+.vs{font:700 20px "Barlow Condensed"}.vs em{font-style:normal;color:var(--mute);margin:0 8px}
+.tag{display:inline-block;padding:1px 8px;border-radius:3px;font:600 13px Barlow;color:#fff;background:var(--c)}
+</style>
+<main class="band"><div class="wrap">
+
+<section class="view" id="v-front">
+  <div id="liveF"></div>
+  <div class="allies" id="allies"></div>
+  <div class="secH"><h2>Affrontements prévus</h2><button class="btn" data-act="newMatch">Proposer un match</button></div>
+  <div id="matchs"></div>
+  <div class="secH"><h2>Derniers rapports</h2><button class="btn main" data-act="newBattle">Saisir une bataille</button></div>
+  <div id="last"></div>
+</section>
+
+<style>
+.live{display:grid;gap:14px}
+.rounds{display:flex;gap:6px;overflow-x:auto}
+.rounds button{flex:1 0 56px;min-height:44px;border:1.5px solid var(--line);background:var(--card);border-radius:4px;font:700 18px "Barlow Condensed";cursor:pointer}
+.rounds button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.prog i{display:block;height:100%;background:var(--lava);transition:width .3s}
+.pcard{background:var(--card);border:1.5px solid var(--line);border-top:6px solid var(--c);border-radius:4px;overflow:hidden}
+.pcard header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px}
+.pcard header h3{font-size:24px}
+.pdvT{background:var(--c);color:#fff;font:700 22px "Barlow Condensed";padding:2px 10px;border-radius:4px;white-space:nowrap}
+.sect{display:flex;justify-content:space-between;padding:8px 14px;background:light-dark(#dcd6cc,#2c2824);font:700 15px "Barlow Condensed";letter-spacing:.02em}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;flex-wrap:wrap}
+.step{display:flex;align-items:center;gap:6px}
+.step button,.chip{min-width:44px;min-height:44px;border:1.5px solid var(--ink);background:transparent;border-radius:4px;font:700 20px Barlow;cursor:pointer}
+.step b{min-width:34px;text-align:center;font:700 22px "Barlow Condensed"}
+.chip{font-size:16px;padding:0 10px}
+.mis{display:flex;flex-direction:column;gap:2px}.mis small{color:var(--mute)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 10px}
+.liveNav{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.sync{font-size:14px;color:var(--mute)}
+</style>
+<section class="view" id="v-partie">
+  <div id="live"></div>
+</section>
+
+<style>
+.rep{background:var(--card);border:1.5px solid var(--line);border-left:6px solid var(--lava);border-radius:4px;padding:14px 16px;margin-bottom:12px}
+.rep h3{font-size:24px}
+.sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.side{padding:8px 10px;border:1px solid var(--line);border-radius:4px}
+.side.win{border:2px solid var(--c)}
+.side .pdv{float:right;font:700 24px "Barlow Condensed"}
+.side small{display:block;color:var(--mute);font-size:14px}
+.ok{color:var(--opp);font-weight:600}.ko{color:var(--mute)}
+.recit{white-space:pre-wrap;margin:8px 0 0;font-style:italic}
+.meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:8px}
+.linkb{background:none;border:0;color:var(--lava);font-weight:600;cursor:pointer;min-height:36px;padding:0 6px}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.filters select{min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:4px;background:var(--card)}
+@media(max-width:560px){.sides{grid-template-columns:1fr}}
+</style>
+<section class="view" id="v-batailles">
+  <div class="secH" style="margin-top:0"><h2>Chronique des batailles</h2>
+    <div class="filters"><select id="fPhase" aria-label="Phase"></select><select id="fJoueur" aria-label="Joueur"></select><button class="btn main" data-act="newBattle">Saisir une bataille</button></div></div>
+  <div id="chron"></div>
+</section>
+
+<style>
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.pl{background:var(--card);border:1.5px solid var(--line);border-top:6px solid var(--c);border-radius:4px;padding:14px}
+.pl h3{font-size:26px}
+.rec{font:700 18px "Barlow Condensed";margin:6px 0}
+.pl ul{margin:4px 0 0;padding-left:18px;font-size:15px}
+.pl h4{margin:10px 0 0;font:600 14px Barlow;color:var(--mute)}
+</style>
+<section class="view" id="v-joueurs">
+  <div class="secH" style="margin-top:0"><h2>Les commandants</h2><button class="btn" data-act="newPlayer">Ajouter un joueur</button></div>
+  <div class="players" id="players"></div>
+</section>
+
+<style>
+.phases{display:grid;gap:12px}
+.ph{background:var(--card);border:1.5px solid var(--line);border-radius:4px;padding:16px}
+.ph.act{border:2px solid var(--lava)}
+.ph h3{font-size:26px}
+.pts{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0;font-weight:600}
+</style>
+<section class="view" id="v-phases">
+  <div class="secH" style="margin-top:0"><h2>Phases de la campagne</h2></div>
+  <p class="muted" style="margin-top:0">Le score indicatif = victoires + intentions accomplies dans la phase. Le MJ fixe ensuite le contrôle du lieu et les points narratifs.</p>
+  <div class="phases" id="phases"></div>
+  <div class="secH"><h2>Espace MJ</h2></div>
+  <div class="liveNav" style="justify-content:flex-start"><button class="btn" data-mj="export">Exporter une sauvegarde</button><button class="btn" data-mj="reset">Remettre à zéro</button><button class="btn" data-mj="code">Changer de code</button></div>
+</section>
+
+</div></main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgb(0 0 0/.55);display:none;align-items:flex-start;justify-content:center;z-index:20;overflow-y:auto;padding:16px}
+.ov.on{display:flex}
+.dlg{background:var(--card);width:min(640px,100%);border-radius:6px;padding:18px;border-top:6px solid var(--lava)}
+.dlg h2{font-size:28px;margin-bottom:10px}
+.f{display:grid;gap:4px;margin-bottom:12px}.f label{font-weight:600;font-size:15px}
+.f input,.f select,.f textarea{min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:4px;background:var(--bg);width:100%}
+.f textarea{min-height:90px;resize:vertical}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.box{border:1.5px solid var(--line);border-radius:4px;padding:10px;margin-bottom:12px}
+.box h3{font-size:20px;margin-bottom:8px}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600}.chk input{width:22px;height:22px}
+.acts{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:8px}
+.err{color:var(--lava);font-weight:600}
+@media(max-width:560px){.two{grid-template-columns:1fr}}
+</style>
+<div class="ov" id="ov"><form class="dlg" id="dlg" novalidate></form></div>
+
+<script src="config.js"></script>
+<script>
+{
+const AL={lib:{n:'Libérateurs',c:'var(--lib)'},opp:{n:'Oppresseurs',c:'var(--opp)'},pil:{n:'Pillards',c:'var(--pil)'}};
+const AK=['lib','opp','pil'];
+const INT={1:{lib:['Assaut orbital','Bastion vital','Sécuriser le périmètre'],opp:['Retranchement','Repérer et dépouiller',"Repousser l'ennemi"],pil:['Infiltration clandestine',"Repérage d'avant-garde",'Établir le contact']}};
+const FAC={'Imperium':['Adepta Sororitas','Adeptus Custodes','Adeptus Mechanicus','Agents de l’Imperium','Astra Militarum','Black Templars','Blood Angels','Chevaliers Impériaux','Dark Angels','Deathwatch','Grey Knights','Space Marines','Space Wolves'],'Chaos':['Chevaliers du Chaos','Death Guard','Démons du Chaos','Emperor’s Children','Space Marines du Chaos','Thousand Sons','World Eaters'],'Xenos':['Aeldari','Cultes Genestealers','Drukhari','Ligues de Votann','Nécrons','Orks','T’au Empire','Tyranides']};
+const facOpts=sel=>{const all=Object.values(FAC).flat();return '<option value="">— à préciser —</option>'+(sel&&!all.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+Object.entries(FAC).map(([g,l])=>`<optgroup label="${g}">${l.map(f=>`<option ${f===sel?'selected':''}>${esc(f)}</option>`).join('')}</optgroup>`).join('')};
+const S={cfg:null,j:[],b:[],m:[],p:[]};
+let db=null;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fdate=s=>{if(!s)return '';const[y,m,d]=s.split('-');return d+'/'+m+'/'+y};
+const pj=id=>S.j.find(x=>x.id===id);
+const pname=id=>pj(id)?.nom||'?';
+const pal=id=>pj(id)?.alliance;
+const phases=()=>S.cfg?.phases||[];
+const active=()=>S.cfg?.phaseActive||1;
+const obj=()=>S.cfg?.objectif||3;
+
+function stats(){
+  const st={};AK.forEach(k=>st[k]={bat:0,v:0,int:0,pb:0,pv:0,pi:0});
+  const pl={};S.j.forEach(p=>pl[p.id]={p:0,v:0,n:0,d:0,int:0,hon:[],tal:[]});
+  for(const b of S.b){
+    const cur=b.phase===active();
+    const al=new Set();
+    for(const s of ['a','b']){
+      const side=b[s];if(!side)continue;const P=pl[side.j];const A=pal(side.j);
+      const res=b.v==='nul'?'n':(b.v===s?'v':'d');
+      if(P){P.p++;P[res]++;if(side.ok)P.int++;
+        if(res==='v'&&b.hon)P.hon.push(b.hon);if(res==='d'&&b.tal)P.tal.push(b.tal);}
+      if(A){al.add(A);if(res==='v'){st[A].v++;if(cur)st[A].pv++;}if(side.ok){st[A].int++;if(cur)st[A].pi++;}}
+    }
+    al.forEach(A=>{st[A].bat++;if(cur)st[A].pb++;});
+  }
+  return{st,pl};
+}
+
+function drawMap(){
+  const s=$('map'),ph=phases(),W=s.clientWidth||800,H=s.clientHeight||250;
+  const pts=[[.17,.62],[.5,.42],[.83,.3]].map(([x,y])=>[x*W,y*H]);
+  let g=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--lava)" stop-opacity=".28"/><stop offset="1" stop-color="var(--lava)" stop-opacity="0"/></linearGradient></defs>`;
+  g+=`<rect width="${W}" height="${H}" fill="url(#sky)"/>`;
+  const ridge=(base,amp,seed,op)=>{let d=`M0 ${H}`;for(let i=0;i<=24;i++){const x=i/24*W;const y=H*base-Math.abs(Math.sin(i*seed))*H*amp-(i%5===2?H*amp*.6:0);d+=` L${x.toFixed(1)} ${y.toFixed(1)}`}return `<path d="${d} L${W} ${H}Z" fill="var(--ink)" opacity="${op}"/>`};
+  g+=ridge(.72,.3,1.7,.12)+ridge(.86,.22,2.3,.2);
+  g+=`<path d="M${pts[0]} Q${W*.33} ${H*.2} ${pts[1]} T${pts[2]}" fill="none" stroke="var(--lava)" stroke-width="3" stroke-dasharray="8 7"/>`;
+  pts.forEach(([x,y],i)=>{
+    const p=ph[i]||{};const c=p.controle&&AL[p.controle]?AL[p.controle].c:'var(--card)';const on=p.n===active();
+    if(on)g+=`<circle cx="${x}" cy="${y}" r="26" fill="none" stroke="var(--lava)" stroke-width="3" opacity=".6"/>`;
+    g+=`<path d="M${x-18} ${y+14} L${x} ${y-20} L${x+18} ${y+14}Z" fill="${c}" stroke="var(--ink)" stroke-width="2"/>`;
+    g+=`<path d="M${x-5} ${y-10} L${x} ${y-20} L${x+5} ${y-10}" fill="var(--lava)"/>`;
+    const nar=W<520;const lx=Math.min(Math.max(x,70),W-70);
+    g+=`<text x="${lx}" y="${y+38}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="${nar?14:19}" fill="var(--ink)">${esc(nar?'Phase '+(i+1):'Phase '+(i+1)+' · '+(p.lieu||'?'))}</text>`;
+    if(!nar)g+=`<text x="${lx}" y="${y+56}" text-anchor="middle" font-family="Barlow" font-size="13" fill="var(--mute)">${esc(p.controle?'Tenu par les '+AL[p.controle].n:(on?'En cours':'À venir'))}</text>`;
+  });
+  s.innerHTML=g;
+}
+const mapRO=new ResizeObserver(drawMap);mapRO.observe($('map'));
+
+function renderHead(){
+  const p=phases().find(x=>x.n===active());
+  $('phTitle').textContent=p?`Phase ${p.n} : ${p.nom}${p.lieu?' — '+p.lieu:''}`:'Campagne Armageddon';
+  $('phText').textContent=p?.texte||'';
+  const tot={};AK.forEach(k=>tot[k]=phases().reduce((s,p)=>s+(+p.pn?.[k]||0),0));
+  const sum=AK.reduce((s,k)=>s+tot[k],0);
+  $('tug').innerHTML=AK.map(k=>`<div style="background:${AL[k].c};flex:${sum?tot[k]||0.001:1}">${sum&&!tot[k]?'':tot[k]}</div>`).join('');
+  $('tugL').innerHTML=AK.map(k=>`<span><span class="tag" style="--c:${AL[k].c}">${AL[k].n}</span> ${tot[k]} pts</span>`).join('')+(sum?'':'<span class="muted">Aucun point narratif attribué pour l’instant</span>');
+  drawMap();
+}
+
+function renderFront(){
+  const{st}=stats();
+  $('allies').innerHTML=AK.map(k=>{const s=st[k];const mem=S.j.filter(p=>p.alliance===k);
+    return `<article class="ally" style="--c:${AL[k].c}"><h2>${AL[k].n}</h2>
+    <div class="stats"><div><b>${s.pb}/${obj()}</b><span>batailles (phase)</span></div><div><b>${s.pv}</b><span>honneurs</span></div><div><b>${s.pi}</b><span>intentions</span></div></div>
+    <div class="bar" aria-label="Avancement de la phase"><i style="width:${Math.min(100,s.pb/obj()*100)}%"></i></div>
+    <ul class="roster">${mem.map(p=>`<li><span>${esc(p.nom)}</span><span class="muted">${esc(p.faction||'faction ?')}</span></li>`).join('')||'<li class="muted">Aucun joueur</li>'}</ul></article>`}).join('');
+  const ms=S.m.filter(m=>m.phase===active()&&m.statut!=='joue');
+  const liveOf=mid=>S.p.find(x=>x.match===mid&&x.statut!=='terminee');
+  $('matchs').innerHTML=ms.map(m=>{const g=liveOf(m.id);return `<div class="match"><div class="vs">${esc(pname(m.a))}<em>${g?`${tot(g,'a').pdv} – ${tot(g,'b').pdv}`:'contre'}</em>${esc(pname(m.b))}</div><div>${g?`<span class="tag" style="--c:var(--lava)">En direct · round ${+g.round||1}</span><button class="linkb" data-act="openLive" data-id="${esc(g.id)}">Voir</button>`:''}<button class="linkb" data-act="playMatch" data-id="${esc(m.id)}">Saisir le résultat</button><button class="linkb" data-act="delMatch" data-id="${esc(m.id)}">Retirer</button></div></div>`}).join('')||'<p class="muted">Aucun match en attente pour cette phase.</p>';
+  const lv=S.p.filter(x=>x.statut!=='terminee'&&!(x.match&&S.m.some(m=>m.id===x.match&&m.statut!=='joue')));$('liveF').innerHTML=lv.length?`<div class="secH"><h2>Parties en cours</h2></div>`+lv.map(x=>`<div class="match"><div class="vs">${esc(pname(x.a?.j))}<em>${tot(x,'a').pdv} – ${tot(x,'b').pdv}</em>${esc(pname(x.b?.j))}</div><div><span class="muted">Round ${+x.round||1}</span><button class="linkb" data-act="openLive" data-id="${esc(x.id)}">Reprendre</button></div></div>`).join(''):'';
+  $('last').innerHTML=sorted().slice(0,3).map(rep).join('')||'<p class="muted">Aucune bataille encore. La première saisie apparaîtra ici.</p>';
+}
+
+const sorted=()=>[...S.b].sort((x,y)=>(y.date||'').localeCompare(x.date||'')||(y.t||0)-(x.t||0));
+function rep(b){
+  const side=s=>{const d=b[s];if(!d)return '';const A=pal(d.j);const w=b.v===s;
+    return `<div class="side ${w?'win':''}" style="--c:${A?AL[A].c:'var(--ink)'}"><span class="pdv">${esc(d.pdv??'–')}</span><b>${esc(pname(d.j))}</b> ${A?`<span class="tag" style="--c:${AL[A].c}">${AL[A].n}</span>`:''}
+    <small>${esc(d.int||'Intention ?')} · <span class="${d.ok?'ok':'ko'}">${d.ok?'accomplie':'non accomplie'}</span></small></div>`};
+  const res=b.v==='nul'?'Égalité':(b[b.v]?'Victoire de '+pname(b[b.v].j):'');
+  return `<article class="rep"><h3>${esc(b.titre||res)}</h3><div class="sides">${side('a')}${side('b')}</div>
+  ${b.hon?`<div><b>Honneur :</b> ${esc(b.hon)}</div>`:''}${b.tal?`<div><b>Talent :</b> ${esc(b.tal)}</div>`:''}
+  ${b.recit?`<p class="recit">${esc(b.recit)}</p>`:''}
+  <div class="meta"><span>Phase ${esc(b.phase)} · ${esc(fdate(b.date))}${b.titre?' · '+esc(res):''}</span><span><button class="linkb" data-act="editBattle" data-id="${esc(b.id)}">Modifier</button></span></div></article>`;
+}
+
+function renderChron(){
+  const fp=$('fPhase').value,fj=$('fJoueur').value;
+  $('fPhase').innerHTML='<option value="">Toutes les phases</option>'+phases().map(p=>`<option value="${p.n}">Phase ${p.n}</option>`).join('');$('fPhase').value=fp;
+  $('fJoueur').innerHTML='<option value="">Tous les joueurs</option>'+S.j.map(p=>`<option value="${esc(p.id)}">${esc(p.nom)}</option>`).join('');$('fJoueur').value=fj;
+  const l=sorted().filter(b=>(!fp||b.phase==fp)&&(!fj||b.a?.j===fj||b.b?.j===fj));
+  $('chron').innerHTML=l.map(rep).join('')||'<p class="muted">Aucune bataille pour ce filtre.</p>';
+}
+
+function renderPlayers(){
+  const{pl}=stats();
+  $('players').innerHTML=S.j.map(p=>{const s=pl[p.id];const A=AL[p.alliance]||{n:'?',c:'var(--ink)'};
+    const rel=(p.reliques||'').split('\n').filter(Boolean);
+    return `<article class="pl" style="--c:${A.c}"><h3>${esc(p.nom)}</h3><div><span class="tag" style="--c:${A.c}">${A.n}</span> <span class="muted">${esc(p.faction||'faction à préciser')}</span></div>
+    ${p.force?`<div style="margin-top:6px"><b>${esc(p.force)}</b></div>`:''}${p.warlord?`<div class="muted">Seigneur de guerre : ${esc(p.warlord)}</div>`:''}
+    <div class="rec">${s.v} V · ${s.n} N · ${s.d} D · ${s.int} intention${s.int>1?'s':''}</div>
+    ${s.hon.length?`<h4>Honneurs de bataille</h4><ul>${s.hon.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+    ${s.tal.length?`<h4>Talents de bataille</h4><ul>${s.tal.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+    ${rel.length?`<h4>Reliques</h4><ul>${rel.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+    ${p.notes?`<p class="recit">${esc(p.notes)}</p>`:''}
+    <div class="meta"><span></span><button class="linkb" data-act="editPlayer" data-id="${esc(p.id)}">Modifier</button></div></article>`}).join('')||'<p class="muted">Aucun joueur.</p>';
+}
+
+const bar=()=>({hon:1,int:1,ctrl:2,...(S.cfg?.bareme||{})});
+function phaseScore(n,B=bar()){
+  const P={};AK.forEach(k=>P[k]={v:0,i:0,b:0,s:0});
+  for(const b of S.b){if(b.phase!==n)continue;const seen=new Set();for(const s of['a','b']){const d=b[s];const A=d&&pal(d.j);if(!A)continue;if(b.v===s)P[A].v++;if(d.ok)P[A].i++;seen.add(A)}seen.forEach(A=>P[A].b++)}
+  AK.forEach(k=>P[k].s=P[k].v*B.hon+P[k].i*B.int);
+  const top=Math.max(...AK.map(k=>P[k].s));const lead=AK.filter(k=>P[k].s===top);
+  return{P,lead:top>0?lead:[]};
+}
+function renderPhases(){
+  $('phases').innerHTML=phases().map(p=>{const{P,lead}=phaseScore(p.n);const on=p.n===active();const fini=p.statut==='terminée';
+  return `<article class="ph ${on?'act':''}"><h3>Phase ${p.n} : ${esc(p.nom)}</h3><div class="muted">${esc(p.lieu||'Lieu à révéler')} · ${fini?'phase terminée':on?'phase en cours':'à venir'}</div>
+  <div class="pts">${AK.map(k=>`<span style="color:${AL[k].c}">${AL[k].n} : ${P[k].s} <span class="muted" style="font-weight:400">(${P[k].b}/${obj()} bat.)</span></span>`).join('')}</div>
+  ${!fini&&lead.length?`<div class="muted">En tête : ${lead.map(k=>AL[k].n).join(' et ')}${lead.length>1?' (égalité)':''}</div>`:''}
+  ${p.rouverte&&!fini?`<div class="err">Phase rouverte : le résultat ci-dessous est celui de la clôture précédente, il sera remplacé à la nouvelle clôture.</div>`:''}
+  <div>Contrôle du lieu : <b>${p.controle?esc(AL[p.controle].n):'non attribué'}</b> · Points narratifs : ${AK.map(k=>`${AL[k].n.slice(0,3)}. ${+p.pn?.[k]||0}`).join(' / ')}</div>
+  ${p.recap?`<p class="recit">${esc(p.recap)}</p>`:''}
+  <div class="meta"><span>${on&&!fini?`<button class="btn main" data-act="closePhase" data-n="${p.n}">Terminer la phase</button>`:''}${fini?`<button class="btn" data-act="reopenPhase" data-n="${p.n}">Rouvrir la phase</button>`:''}</span><button class="linkb" data-act="editPhase" data-n="${p.n}">Modifier (MJ)</button></div></article>`}).join('')||'<p class="muted">Configuration de campagne absente.</p>';
+}
+
+function render(){renderHead();renderFront();renderLive();renderChron();renderPlayers();renderPhases()}
+
+function route(force){const v=typeof force==='string'?force:(location.hash||'#front').slice(1);const ok=['front','partie','batailles','joueurs','phases'].includes(v)?v:'front';
+  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+ok));
+  document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+ok));}
+addEventListener('hashchange',()=>route());route();
+function go(v){try{if(location.hash!=='#'+v)location.hash='#'+v}catch(e){}route(v);scrollTo(0,0)}
+document.querySelectorAll('nav.tabs a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();go(a.getAttribute('href').slice(1))}));
+
+
+/* ---------- suivi en direct ---------- */
+let cur=null;try{cur=localStorage.getItem('armaLive')}catch(e){}
+const setCur=id=>{cur=id;try{id?localStorage.setItem('armaLive',id):localStorage.removeItem('armaLive')}catch(e){}};
+function tot(g,s){let p=0,se=0,cg=0,cd=0;for(let r=1;r<=5;r++){const x=g.sc?.[s]?.['r'+r]||{};p+=x.p||0;se+=x.s||0;cg+=x.g||0;cd+=x.d||0}return{p,s:se,pdv:p+se,cp:cg-cd}}
+function renderLive(){
+  const el=$('live');const g=S.p.find(x=>x.id===cur&&x.statut!=='terminee');
+  if(!g){const enc=S.p.filter(x=>x.statut!=='terminee');
+    el.innerHTML=`<div class="secH" style="margin-top:0"><h2>Suivi en direct</h2><button class="btn main" data-act="newLive">Nouvelle partie</button></div>`+
+    (enc.map(x=>`<div class="match"><div class="vs">${esc(pname(x.a?.j))}<em>${tot(x,'a').pdv} – ${tot(x,'b').pdv}</em>${esc(pname(x.b?.j))}</div><div><span class="muted">Round ${+x.round||1}</span><button class="linkb" data-act="openLive" data-id="${esc(x.id)}">Reprendre</button></div></div>`).join('')
+    ||'<p class="muted">Aucune partie en cours. Lancez le suivi au déploiement : les deux joueurs peuvent compter depuis leur téléphone, en même temps.</p>');return}
+  const r=+g.round||1;
+  el.innerHTML=`<div class="live">
+  <div class="secH" style="margin:0"><h2>${esc(pname(g.a.j))} contre ${esc(pname(g.b.j))}</h2><button class="linkb" data-act="leaveLive">Toutes les parties</button></div>
+  <div class="rounds">${[1,2,3,4,5].map(n=>`<button type="button" data-act="round" data-n="${n}" class="${n===r?'on':''}">Round ${n}</button>`).join('')}</div>
+  <div class="prog"><i style="width:${r*20}%"></i></div>
+  ${liveSide(g,'a',r)}${liveSide(g,'b',r)}
+  <div class="liveNav"><button class="btn" data-act="round" data-n="${Math.max(1,r-1)}">Round précédent</button>${r<5?`<button class="btn main" data-act="round" data-n="${r+1}">Round suivant</button>`:`<button class="btn main" data-act="endLive">Terminer et faire le rapport</button>`}</div>
+  <div class="liveNav"><button class="linkb" data-act="endLive">Terminer la partie maintenant</button><button class="linkb" data-act="dropLive">Abandonner ce suivi</button></div>
+  <div class="sync" id="sync"></div></div>`;
+}
+function liveSide(g,s,r){const d=g[s]||{};const A=pal(d.j);const t=tot(g,s);const x=g.sc?.[s]?.['r'+r]||{};
+  const stp=(f,label)=>`<div class="row"><span>${label}</span><div class="step"><button type="button" aria-label="Retirer 1" data-act="inc" data-s="${s}" data-f="${f}" data-v="-1">−</button><b>${+x[f]||0}</b><button type="button" aria-label="Ajouter 1" data-act="inc" data-s="${s}" data-f="${f}" data-v="1">+</button></div></div>`;
+  const chips=f=>`<div class="chips">${[2,3,4,5,10].map(v=>`<button type="button" class="chip" data-act="inc" data-s="${s}" data-f="${f}" data-v="${v}">+${v}</button>`).join('')}</div>`;
+  return `<article class="pcard" style="--c:${A?AL[A].c:'var(--ink)'}"><header><div><h3>${esc(pname(d.j))}</h3><span class="muted">${A?AL[A].n:''}${pj(d.j)?.faction?' · '+esc(pj(d.j).faction):''}</span></div><span class="pdvT">${t.pdv} PdV</span></header>
+  <div class="row"><b style="font:700 17px 'Barlow Condensed'">Points de commandement</b><div class="step"><button type="button" aria-label="Retirer 1 PC" data-act="inc" data-s="${s}" data-f="cp" data-v="-1">−</button><b>${+g.sc?.[s]?.cp||0}</b><button type="button" aria-label="Ajouter 1 PC" data-act="inc" data-s="${s}" data-f="cp" data-v="1">+</button></div></div>
+  <div class="sect"><span>Intention · ${esc(d.int||'non choisie')}</span><span>${t.p} PdV</span></div>${stp('p','PdV ce round')}${chips('p')}
+  <div class="sect"><span>Missions secondaires</span><span>${t.s} PdV</span></div>${stp('s','PdV ce round')}${chips('s')}</article>`}
+let wq=Promise.resolve();
+function liveWrite(patch){const id=cur;db.collection('parties').doc(id).update(patch).catch(e=>{const z=$('sync');if(z)z.textContent='Dernière modification non enregistrée ('+(e?.code||'erreur')+').'})}
+function inc(s,f,v){const g=S.p.find(x=>x.id===cur);if(!g)return;const k='r'+(+g.round||1);
+  if(f==='cp'){const now=Math.max(0,(+g.sc?.[s]?.cp||0)+v);const sc=structuredClone(g.sc||{});sc[s]={...(sc[s]||{}),cp:now};S.p=S.p.map(x=>x.id===cur?{...x,sc}:x);renderLive();liveWrite({sc:{[s]:{cp:now}}});return}
+  const now=Math.max(0,(+g.sc?.[s]?.[k]?.[f]||0)+v);
+  const sc=structuredClone(g.sc||{});sc[s]=sc[s]||{};sc[s][k]={...(sc[s][k]||{}),[f]:now};
+  S.p=S.p.map(x=>x.id===cur?{...x,sc}:x);renderLive();liveWrite({sc:{[s]:{[k]:{[f]:now}}}})}
+function setRound(n){const g=S.p.find(x=>x.id===cur);if(!g||+g.round===n)return;S.p=S.p.map(x=>x.id===cur?{...x,round:n}:x);renderLive();liveWrite({round:n})}
+function liveForm(mid){
+  const ms=S.m.filter(m=>m.statut!=='joue'&&!S.p.some(x=>x.match===m.id&&x.statut!=='terminee'));
+  open(`<h2>Nouvelle partie</h2>
+  <div class="f"><label for="lm">Match prévu (facultatif)</label><select id="lm" name="match"><option value="">— aucun —</option>${ms.map(m=>`<option value="${esc(m.id)}" ${m.id===mid?'selected':''}>${esc(pname(m.a))} contre ${esc(pname(m.b))} (phase ${m.phase})</option>`).join('')}</select></div>
+  <div class="f"><label for="lp">Phase</label><select id="lp" name="phase">${phOpts(active())}</select></div>
+  ${['a','b'].map(s=>`<div class="box"><h3>Joueur ${s.toUpperCase()}</h3><div class="f"><label for="${s}j">Commandant</label><select id="${s}j" name="${s}j">${pOpts()}</select></div>
+  <div class="f"><label for="${s}int">Intention</label><select id="${s}int" name="${s}int">${intOpts('',active(),'')}</select><input name="${s}intx" id="${s}intx" placeholder="Intention (texte libre)" style="display:none"></div></div>`).join('')}${foot(false)}`,
+  async fd=>{const sd=s=>{let i=fd.get(s+'int');if(i==='__autre')i=(fd.get(s+'intx')||'').trim();return{j:fd.get(s+'j'),int:i||''}};const A=sd('a'),B=sd('b');
+    if(!A.j||!B.j||A.j===B.j)return 'Choisissez deux commandants différents.';
+    const ref=db.collection('parties').doc();await ref.set({phase:+fd.get('phase'),match:fd.get('match')||'',a:A,b:B,round:1,sc:{},statut:'en cours',t:Date.now()});
+    setCur(ref.id);go('partie');renderLive()});
+  dlg.querySelector('.main').textContent='Commencer';
+  const sync=s=>{$(s+'intx').style.display=$(s+'int').value==='__autre'?'block':'none'};
+  const refresh=s=>{$(s+'int').innerHTML=intOpts($(s+'j').value,+$('lp').value,'');sync(s)};
+  for(const s of['a','b']){$(s+'j').onchange=()=>refresh(s);$(s+'int').onchange=()=>sync(s)}
+  $('lp').onchange=()=>{refresh('a');refresh('b')};
+  const pick=()=>{const m=S.m.find(x=>x.id===$('lm').value);if(!m)return;$('aj').value=m.a;$('bj').value=m.b;$('lp').value=m.phase;refresh('a');refresh('b')};
+  $('lm').onchange=pick;pick();
+}
+function endLive(){const g=S.p.find(x=>x.id===cur);if(!g)return;const ta=tot(g,'a'),tb=tot(g,'b');
+  battleForm(null,S.m.find(m=>m.id===g.match),{phase:g.phase||active(),date:today(),a:{...g.a,pdv:ta.pdv,ok:false},b:{...g.b,pdv:tb.pdv,ok:false},v:'',match:g.match||'',partie:g.id})}
+
+/* ---------- formulaires ---------- */
+const ov=$('ov'),dlg=$('dlg');let onSave=null;
+function open(html,save){dlg.innerHTML=html;onSave=save;ov.classList.add('on');dlg.querySelector('input,select,textarea')?.focus()}
+function close(){ov.classList.remove('on');dlg.innerHTML='';onSave=null}
+ov.addEventListener('click',e=>{if(e.target===ov)close()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('on'))close()});
+const pOpts=(sel,ph)=>'<option value="">— choisir —</option>'+S.j.map(p=>`<option value="${esc(p.id)}" ${p.id===sel?'selected':''}>${esc(p.nom)} (${AL[p.alliance]?.n||'?'})</option>`).join('');
+const phOpts=sel=>phases().map(p=>`<option value="${p.n}" ${p.n==sel?'selected':''}>Phase ${p.n} : ${esc(p.nom)}</option>`).join('');
+const foot=del=>`<p class="err" id="err"></p><div class="acts"><span>${del?`<button type="button" class="btn" id="del">Supprimer</button>`:''}</span><span style="display:flex;gap:8px"><button type="button" class="btn" id="cancel">Annuler</button><button class="btn main">Enregistrer</button></span></div>`;
+dlg.addEventListener('click',e=>{if(e.target.id==='cancel')close()});
+dlg.addEventListener('submit',async e=>{e.preventDefault();if(!onSave)return;const btn=dlg.querySelector('.main');btn.disabled=true;
+  try{const msg=await onSave(new FormData(dlg));if(msg){$('err').textContent=msg;btn.disabled=false;return}close()}
+  catch(x){$('err').textContent=x?.code==='quota_exceeded'?'Base pleine : supprimez des entrées.':'Enregistrement impossible ('+(x?.code||'erreur')+'). Vérifiez le code du groupe et la connexion.';btn.disabled=false}});
+function armDelete(fn){const d=$('del');if(!d)return;d.addEventListener('click',async()=>{if(d.dataset.arm){await fn();close()}else{d.dataset.arm=1;d.textContent='Confirmer la suppression'}})}
+
+function intOpts(pid,ph,sel){const A=pal(pid);const T=INT[ph]||INT[1];const ord=A?[A,...AK.filter(k=>k!==A)]:AK;
+  const known=Object.values(T).flat();
+  return '<option value="">— intention —</option>'+(sel&&!known.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+ord.map(k=>`<optgroup label="${AL[k].n}${k===A?' (son alliance)':''}">${(T[k]||[]).map(x=>`<option ${x===sel?'selected':''}>${esc(x)}</option>`).join('')}</optgroup>`).join('')+`<option value="__autre">Autre…</option>`}
+function sideBox(s,d,ph){return `<div class="box"><h3>Joueur ${s.toUpperCase()}</h3>
+  <div class="f"><label for="${s}j">Commandant</label><select id="${s}j" name="${s}j" required>${pOpts(d?.j)}</select></div>
+  <div class="two"><div class="f"><label for="${s}int">Intention</label><select id="${s}int" name="${s}int">${intOpts(d?.j,ph,d?.int)}</select><input name="${s}intx" id="${s}intx" placeholder="Intention (texte libre)" style="display:none"></div>
+  <div class="f"><label for="${s}pdv">Points de victoire</label><input id="${s}pdv" name="${s}pdv" type="number" inputmode="numeric" min="0" value="${esc(d?.pdv??'')}"></div></div>
+  <label class="chk"><input type="checkbox" name="${s}ok" ${d?.ok?'checked':''}> Intention accomplie</label></div>`}
+
+function battleForm(b,match,pre){
+  const isNew=!b;b=b||pre||{phase:active(),date:today(),a:{j:match?.a},b:{j:match?.b},v:''};
+  open(`<h2>${isNew?'Rapport de bataille':'Modifier la bataille'}</h2>
+  <div class="two"><div class="f"><label for="ph">Phase</label><select id="ph" name="phase">${phOpts(b.phase)}</select></div><div class="f"><label for="dt">Date</label><input id="dt" type="date" name="date" value="${esc(b.date)}"></div></div>
+  <div class="f"><label for="ti">Titre (facultatif)</label><input id="ti" name="titre" value="${esc(b.titre||'')}" placeholder="ex. L'embuscade du fleuve Erebus"></div>
+  ${sideBox('a',b.a,b.phase)}${sideBox('b',b.b,b.phase)}
+  <div class="f"><label for="vi">Résultat</label><select id="vi" name="v"><option value="">Selon les points de victoire</option><option value="a" ${b.v==='a'?'selected':''}>Victoire du joueur A</option><option value="b" ${b.v==='b'?'selected':''}>Victoire du joueur B</option><option value="nul" ${b.v==='nul'?'selected':''}>Égalité</option></select></div>
+  <div class="two"><div class="f"><label for="ho">Honneur de bataille (vainqueur)</label><input id="ho" name="hon" value="${esc(b.hon||'')}"></div><div class="f"><label for="ta">Talent de bataille (perdant)</label><input id="ta" name="tal" value="${esc(b.tal||'')}"></div></div>
+  <div class="f"><label for="re">Récit de la bataille</label><textarea id="re" name="recit" placeholder="Ce qui s'est passé sur le champ de bataille…">${esc(b.recit||'')}</textarea></div>${foot(!isNew)}`,
+  async fd=>{
+    const side=s=>{let i=fd.get(s+'int');if(i==='__autre')i=(fd.get(s+'intx')||'').trim();const p=fd.get(s+'pdv');return{j:fd.get(s+'j'),int:i||'',ok:!!fd.get(s+'ok'),pdv:p===''?null:+p}};
+    const A=side('a'),B=side('b');
+    if(!A.j||!B.j)return 'Choisissez les deux commandants.';if(A.j===B.j)return 'Un joueur ne peut pas s’affronter lui-même.';
+    let v=fd.get('v');if(!v){if(A.pdv==null||B.pdv==null)return 'Indiquez le résultat ou les points de victoire des deux joueurs.';v=A.pdv>B.pdv?'a':B.pdv>A.pdv?'b':'nul'}
+    const doc={phase:+fd.get('phase'),date:fd.get('date')||today(),titre:(fd.get('titre')||'').trim(),a:A,b:B,v,hon:(fd.get('hon')||'').trim(),tal:(fd.get('tal')||'').trim(),recit:(fd.get('recit')||'').trim(),t:b.t||Date.now(),match:b.match||match?.id||''};
+    const ref=isNew?db.collection('batailles').doc():db.collection('batailles').doc(b.id);
+    await ref.set(doc);
+    if(match)await db.collection('matchs').doc(match.id).update({statut:'joue',bataille:ref.id});
+    if(pre?.partie){await db.collection('parties').doc(pre.partie).update({statut:'terminee',bataille:ref.id});cur=null;try{localStorage.removeItem('armaLive')}catch(e){}go('batailles')}
+  });
+  const wire=()=>{for(const s of['a','b']){const sel=$(s+'j'),it=$(s+'int'),x=$(s+'intx');
+    const sync=()=>{x.style.display=it.value==='__autre'?'block':'none'};
+    sel.onchange=()=>{it.innerHTML=intOpts(sel.value,+$('ph').value,'');sync()};it.onchange=sync;sync()}
+    $('ph').onchange=()=>{for(const s of['a','b'])$(s+'int').innerHTML=intOpts($(s+'j').value,+$('ph').value,'')}};
+  wire();
+  armDelete(async()=>{await db.collection('batailles').doc(b.id).delete();if(b.match)try{await db.collection('matchs').doc(b.match).update({statut:'prevu'})}catch(e){}});
+}
+
+function playerForm(p){const isNew=!p;p=p||{};
+  open(`<h2>${isNew?'Nouveau commandant':'Modifier '+esc(p.nom)}</h2>
+  <div class="two"><div class="f"><label for="pn">Nom du joueur</label><input id="pn" name="nom" required value="${esc(p.nom||'')}"></div>
+  <div class="f"><label for="pa">Alliance</label><select id="pa" name="alliance">${AK.map(k=>`<option value="${k}" ${p.alliance===k?'selected':''}>${AL[k].n}</option>`).join('')}</select></div></div>
+  <div class="two"><div class="f"><label for="pf">Faction</label><select id="pf" name="faction">${facOpts(p.faction)}</select></div>
+  <div class="f"><label for="pw">Seigneur de guerre</label><input id="pw" name="warlord" value="${esc(p.warlord||'')}"></div></div>
+  <div class="f"><label for="pfo">Nom de la force / bande / compagnie</label><input id="pfo" name="force" value="${esc(p.force||'')}"></div>
+  <div class="f"><label for="pr">Reliques (une par ligne)</label><textarea id="pr" name="reliques">${esc(p.reliques||'')}</textarea></div>
+  <div class="f"><label for="pno">Notes de lore</label><textarea id="pno" name="notes">${esc(p.notes||'')}</textarea></div>${foot(!isNew)}`,
+  async fd=>{const nom=(fd.get('nom')||'').trim();if(!nom)return 'Le nom est obligatoire.';
+    const d={nom,alliance:fd.get('alliance'),faction:(fd.get('faction')||'').trim(),warlord:(fd.get('warlord')||'').trim(),force:(fd.get('force')||'').trim(),reliques:fd.get('reliques')||'',notes:fd.get('notes')||''};
+    await (isNew?db.collection('joueurs').doc():db.collection('joueurs').doc(p.id)).set(d)});
+  armDelete(()=>db.collection('joueurs').doc(p.id).delete());
+}
+
+function matchForm(){open(`<h2>Proposer un match</h2><div class="f"><label for="mp">Phase</label><select id="mp" name="phase">${phOpts(active())}</select></div>
+  <div class="two"><div class="f"><label for="ma">Joueur A</label><select id="ma" name="a">${pOpts()}</select></div><div class="f"><label for="mb">Joueur B</label><select id="mb" name="b">${pOpts()}</select></div></div>${foot(false)}`,
+  async fd=>{const a=fd.get('a'),b=fd.get('b');if(!a||!b||a===b)return 'Choisissez deux joueurs différents.';await db.collection('matchs').doc().set({phase:+fd.get('phase'),a,b,statut:'prevu',t:Date.now()})})}
+
+function phaseForm(n){const p=phases().find(x=>x.n===n);if(!p)return;
+  open(`<h2>Phase ${p.n} (MJ)</h2>
+  <div class="two"><div class="f"><label for="xn">Nom de la phase</label><input id="xn" name="nom" value="${esc(p.nom)}"></div><div class="f"><label for="xl">Lieu disputé</label><input id="xl" name="lieu" value="${esc(p.lieu||'')}"></div></div>
+  <div class="f"><label for="xt">Texte de lancement</label><textarea id="xt" name="texte">${esc(p.texte||'')}</textarea></div>
+  <div class="two"><div class="f"><label for="xc">Lieu contrôlé par</label><select id="xc" name="controle"><option value="">Non attribué</option>${AK.map(k=>`<option value="${k}" ${p.controle===k?'selected':''}>${AL[k].n}</option>`).join('')}</select></div>
+  <label class="chk"><input type="checkbox" name="act" ${p.n===active()?'checked':''}> Phase en cours</label></div>
+  <div class="box"><h3>Points narratifs gagnés</h3><div class="two">${AK.map(k=>`<div class="f"><label for="x${k}">${AL[k].n}</label><input id="x${k}" type="number" inputmode="numeric" name="pn_${k}" value="${+p.pn?.[k]||0}"></div>`).join('')}</div></div>
+  <div class="f"><label for="xr">Récap scénaristique de fin de phase</label><textarea id="xr" name="recap">${esc(p.recap||'')}</textarea></div>${foot(false)}`,
+  async fd=>{const ph=phases().map(x=>x.n!==n?x:{...x,nom:fd.get('nom'),lieu:fd.get('lieu'),texte:fd.get('texte'),controle:fd.get('controle'),recap:fd.get('recap'),pn:Object.fromEntries(AK.map(k=>[k,+fd.get('pn_'+k)||0]))});
+    const upd={phases:ph};if(fd.get('act')){upd.phaseActive=n;ph.forEach((x,i)=>{if(x.n===n)ph[i]={...x,statut:'en cours'}})}await db.doc('campagne/config').update(upd)})}
+
+function closeForm(n){const p=phases().find(x=>x.n===n);if(!p)return;const B0=bar();
+  open(`<h2>Terminer la phase ${p.n}</h2><p class="muted" style="margin-top:0">${esc(p.lieu||p.nom)} · calcul automatique à partir des batailles saisies.</p>
+  <div class="box"><h3>Barème</h3><div class="two">
+  <div class="f"><label for="bh">Points par honneur (victoire)</label><input id="bh" type="number" inputmode="numeric" min="0" name="hon" value="${B0.hon}"></div>
+  <div class="f"><label for="bi">Points par intention accomplie</label><input id="bi" type="number" inputmode="numeric" min="0" name="int" value="${B0.int}"></div>
+  <div class="f"><label for="bc">Bonus pour le contrôle du lieu</label><input id="bc" type="number" inputmode="numeric" min="0" name="ctrl" value="${B0.ctrl}"></div></div></div>
+  <div id="calc"></div>
+  <div class="f"><label for="cr">Récap scénaristique (facultatif)</label><textarea id="cr" name="recap">${esc(p.recap||'')}</textarea></div>${foot(false)}`,
+  async fd=>{const B={hon:+fd.get('hon')||0,int:+fd.get('int')||0,ctrl:+fd.get('ctrl')||0};const{P,lead}=phaseScore(n,B);
+    let c=lead.length===1?lead[0]:fd.get('ctrlPick')||'';if(lead.length>1&&!c)return 'Égalité : choisissez qui contrôle le lieu.';
+    const pn=Object.fromEntries(AK.map(k=>[k,P[k].s+(k===c?B.ctrl:0)]));
+    const ph=phases().map(x=>x.n!==n?x:{...x,controle:c,pn,statut:'terminée',rouverte:false,recap:fd.get('recap')||''});
+    const next=phases().find(x=>x.n>n&&x.statut!=='terminée');if(next)ph[ph.indexOf(ph.find(x=>x.n===next.n))]={...next,statut:'en cours'};
+    await db.doc('campagne/config').update({phases:ph,bareme:B,phaseActive:next?next.n:n})});
+  const calc=()=>{const B={hon:+$('bh').value||0,int:+$('bi').value||0,ctrl:+$('bc').value||0};const{P,lead}=phaseScore(n,B);
+    const short=AK.filter(k=>P[k].b<obj());const pick=$('cpk')?.value||'';
+    $('calc').innerHTML=`<div class="box"><h3>Résultat</h3><table style="width:100%;border-collapse:collapse;font-size:15px"><tr class="muted"><td></td><td>Bat.</td><td>Hon.</td><td>Int.</td><td style="text-align:right">Score</td></tr>
+    ${AK.map(k=>`<tr style="border-top:1px solid var(--line)"><td style="color:${AL[k].c};font-weight:600;padding:6px 0">${AL[k].n}</td><td>${P[k].b}</td><td>${P[k].v}</td><td>${P[k].i}</td><td style="text-align:right;font-weight:700">${P[k].s}${lead.length===1&&lead[0]===k&&B.ctrl?` + ${B.ctrl}`:''}</td></tr>`).join('')}</table>
+    <p style="margin:10px 0 0">${!lead.length?'Aucun point marqué : le lieu restera non attribué.':lead.length===1?`<b>${AL[lead[0]].n}</b> prennent le contrôle de ${esc(p.lieu||'ce lieu')}.`:`Égalité entre ${lead.map(k=>AL[k].n).join(' et ')}.`}</p>
+    ${lead.length>1?`<div class="f" style="margin-top:8px"><label for="cpk">Qui contrôle le lieu ? (choix du MJ)</label><select id="cpk" name="ctrlPick"><option value="">— choisir —</option>${lead.map(k=>`<option value="${k}" ${pick===k?'selected':''}>${AL[k].n}</option>`).join('')}</select></div>`:''}
+    ${short.length?`<p class="err" style="margin:8px 0 0">Attention : ${short.map(k=>AL[k].n).join(', ')} ${short.length>1?'n’ont':'n’a'} pas encore joué ${obj()} batailles.</p>`:''}</div>`};
+  ['bh','bi','bc'].forEach(id=>$(id).addEventListener('input',calc));calc();
+}
+
+function reopenForm(n){const p=phases().find(x=>x.n===n);if(!p)return;
+  open(`<h2>Rouvrir la phase ${p.n}</h2>
+  <p>La phase ${p.n} (${esc(p.lieu||p.nom)}) redeviendra la phase en cours. Rien n'est effacé : le contrôle du lieu (${p.controle?esc(AL[p.controle].n):'aucun'}), les points narratifs (${AK.map(k=>`${AL[k].n} ${+p.pn?.[k]||0}`).join(', ')}), le récap et toutes les batailles restent en place.</p>
+  <p class="muted">Corrigez ce qu'il faut, puis « Terminer la phase » refera le calcul et remplacera ce résultat. Les phases suivantes déjà terminées gardent le leur.</p>${foot(false)}`,
+  async()=>{const ph=phases().map(x=>x.n===n?{...x,statut:'en cours',rouverte:true}:x.n>n&&x.statut!=='terminée'?{...x,statut:'à venir'}:x);
+    await db.doc('campagne/config').update({phases:ph,phaseActive:n})});
+  dlg.querySelector('.main').textContent='Rouvrir la phase';
+}
+
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;
+  if(!db){$('status').textContent='Les données partagées ne sont pas disponibles dans cette vue.';return}
+  const id=t.dataset.id,a=t.dataset.act;
+  if(a==='newBattle')battleForm();
+  else if(a==='newLive')liveForm();
+  else if(a==='openLive'){setCur(id);renderLive();go('partie')}
+  else if(a==='leaveLive'){setCur(null);renderLive()}
+  else if(a==='round')setRound(+t.dataset.n);
+  else if(a==='inc')inc(t.dataset.s,t.dataset.f,+t.dataset.v);
+  else if(a==='endLive')endLive();
+  else if(a==='dropLive'){if(t.dataset.arm){const id0=cur;setCur(null);db.collection('parties').doc(id0).delete();S.p=S.p.filter(x=>x.id!==id0);renderLive()}else{t.dataset.arm=1;t.textContent='Confirmer l\u2019abandon ?'}}
+  else if(a==='editBattle')battleForm(S.b.find(x=>x.id===id));
+  else if(a==='playMatch')battleForm(null,S.m.find(x=>x.id===id));
+  else if(a==='delMatch'){if(t.dataset.arm)db.collection('matchs').doc(id).delete();else{t.dataset.arm=1;t.textContent='Confirmer ?'}}
+  else if(a==='newMatch')matchForm();
+  else if(a==='newPlayer')playerForm();
+  else if(a==='editPlayer')playerForm(S.j.find(x=>x.id===id));
+  else if(a==='editPhase')phaseForm(+t.dataset.n);
+  else if(a==='closePhase')closeForm(+t.dataset.n);
+  else if(a==='reopenPhase')reopenForm(+t.dataset.n);
+});
+$('fPhase').onchange=renderChron;$('fJoueur').onchange=renderChron;
+
+/* ---------- données : Firebase Firestore ---------- */
+const FBV='https://www.gstatic.com/firebasejs/10.12.2/';
+const SEED={
+  'campagne/config':{bareme:{hon:1,int:1,ctrl:2},phaseActive:1,objectif:3,phases:[
+    {n:1,nom:'Premières rencontres',lieu:'Archipel Volcanus',statut:'en cours',controle:'',recap:'',pn:{lib:0,opp:0,pil:0},texte:"Les Orks tiennent les environs de la Ruche Volcanus. Les Libérateurs doivent reprendre les points stratégiques au nord de la cité, tandis que les Pillards manœuvrent dans l'ombre du conflit. Contrôler l'Archipel donnera un avantage logistique pour la suite. Fin de phase : au moins 3 batailles par alliance, échéance fin janvier."},
+    {n:2,nom:'Batailles rangées',lieu:'',statut:'à venir',controle:'',recap:'',pn:{lib:0,opp:0,pil:0},texte:''},
+    {n:3,nom:'Mission finale',lieu:'',statut:'à venir',controle:'',recap:'',pn:{lib:0,opp:0,pil:0},texte:''}]},
+  'joueurs/matteo':{nom:'Mattéo',alliance:'lib'},'joueurs/antho':{nom:'Antho',alliance:'lib'},'joueurs/thomas':{nom:'Thomas',alliance:'lib'},
+  'joueurs/alexandre':{nom:'Alexandre',alliance:'pil'},'joueurs/romain':{nom:'Romain',alliance:'pil'},'joueurs/romeo':{nom:'Léo',alliance:'pil'},
+  'joueurs/mathieu':{nom:'Mathieu',alliance:'opp'},'joueurs/mathias':{nom:'Mathias',alliance:'opp',faction:'Orks',notes:'Organisateur (MJ) de la campagne.'},
+  'matchs/p1-matteo-romain':{phase:1,a:'matteo',b:'romain',statut:'prevu',t:1},'matchs/p1-alexandre-mathieu':{phase:1,a:'alexandre',b:'mathieu',statut:'prevu',t:2},
+  'matchs/p1-antho-romeo':{phase:1,a:'antho',b:'romeo',statut:'prevu',t:3},'matchs/p1-thomas-mathias':{phase:1,a:'thomas',b:'mathias',statut:'prevu',t:4}};
+
+function groupCode(){
+  let c='';try{c=new URLSearchParams(location.search).get('c')||''}catch(e){}
+  if(c){try{localStorage.setItem('armaCode',c)}catch(e){}return c}
+  try{return localStorage.getItem('armaCode')||''}catch(e){return ''}
+}
+function askCode(msg){
+  open(`<h2>Code du groupe</h2><p>${msg||'Colle le code de la campagne reçu sur WhatsApp, ou ouvre directement le lien partagé dans le groupe.'}</p>
+  <div class="f"><label for="gc">Code</label><input id="gc" name="code" autocomplete="off" autocapitalize="off" spellcheck="false"></div><p class="err" id="err"></p><div class="acts"><span></span><button class="btn main">Entrer</button></div>`,
+  async fd=>{const c=(fd.get('code')||'').trim();if(c.length<16)return 'Ce code est trop court.';try{localStorage.setItem('armaCode',c)}catch(e){}location.reload()});
+}
+// mêmes appels que la version Claude : doc()/collection(), set/update/delete/onSnapshot
+function makeDb(fs,F,code){
+  const P=p=>'campagnes/'+code+'/'+p;
+  const soon=pr=>{pr.catch(e=>{$('status').textContent='Une modification n’a pas été enregistrée ('+(e?.code||'erreur')+').'});return Promise.race([pr,new Promise(r=>setTimeout(r,1500))])};
+  const wrap=s=>({id:s.id,exists:s.exists(),data:()=>s.data(),metadata:s.metadata});
+  const ref=r=>({id:r.id,path:r.path,get:async()=>wrap(await F.getDoc(r)),
+    set:d=>soon(F.setDoc(r,d)),update:d=>soon(F.setDoc(r,d,{merge:true})),delete:()=>soon(F.deleteDoc(r)),
+    onSnapshot:(n,e)=>F.onSnapshot(r,s=>n(wrap(s)),e)});
+  return{doc:p=>ref(F.doc(fs,P(p))),
+    collection:p=>{const c=F.collection(fs,P(p));return{path:p,doc:id=>ref(id?F.doc(c,id):F.doc(c)),
+      onSnapshot:(n,e)=>F.onSnapshot(c,s=>n({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()})),metadata:s.metadata}),e)}}};
+}
+async function seed(){for(const[k,v]of Object.entries(SEED))await db.doc(k).set(v)}
+
+(async()=>{
+  const code=groupCode();
+  if(!window.FIREBASE_CONFIG){$('phTitle').textContent='Campagne Armageddon';$('status').textContent='Configuration Firebase manquante (config.js).';return}
+  if(!code){$('phTitle').textContent='Campagne Armageddon';$('status').textContent='Code du groupe nécessaire.';askCode();return}
+  $('status').textContent='Connexion au front…';
+  const timer=setTimeout(()=>{$('status').textContent='Pas de réseau pour l’instant : les données affichées peuvent dater, vos saisies partiront dès le retour du réseau.'},10000);
+  let A,F;try{[A,F]=await Promise.all([import(FBV+'firebase-app.js'),import(FBV+'firebase-firestore.js')])}
+  catch(e){clearTimeout(timer);$('status').textContent='Impossible de charger la base (réseau ?). Réessayez plus tard.';return}
+  const app=A.initializeApp(window.FIREBASE_CONFIG);
+  let fs;try{fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){fs=F.getFirestore(app)}
+  db=makeDb(fs,F,code);
+  const err=e=>{clearTimeout(timer);if(e?.code==='permission-denied'){askCode('Ce code ne donne pas accès à la campagne. Vérifie-le.');$('status').textContent='Code refusé.'}else $('status').textContent='Données indisponibles ('+(e?.code||'erreur')+').'};
+  db.doc('campagne/config').onSnapshot(s=>{
+    if(!s.metadata.fromCache){clearTimeout(timer);$('status').textContent=s.exists?'':'Campagne vide. '}
+    S.cfg=s.exists?s.data():null;
+    if(!s.exists&&!s.metadata.fromCache)$('status').innerHTML='Campagne vide pour ce code. <button class="btn main" data-act="seed">Créer la campagne Armageddon</button>';
+    render()},err);
+  const sub=(c,k)=>db.collection(c).onSnapshot(s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));if(k==='j')S.j.sort((x,y)=>AK.indexOf(x.alliance)-AK.indexOf(y.alliance)||(x.nom||'').localeCompare(y.nom||''));render()},err);
+  sub('joueurs','j');sub('batailles','b');sub('matchs','m');sub('parties','p');
+})();
+
+/* ---------- espace MJ ---------- */
+function exportJson(){
+  const data={exporte:new Date().toISOString(),config:S.cfg,joueurs:S.j,batailles:S.b,matchs:S.m,parties:S.p};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='armageddon-sauvegarde-'+today()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+}
+function resetForm(){
+  open(`<h2>Remettre la campagne à zéro</h2><p>Supprime toutes les batailles (${S.b.length}) et les parties en direct (${S.p.length}), remet les matchs à jouer et les phases à leur état de départ. Les joueurs et le barème sont gardés.</p>
+  <p class="muted">Pense à exporter une sauvegarde avant.</p><div class="f"><label for="rz">Tape RESET pour confirmer</label><input id="rz" name="ok" autocomplete="off"></div>${foot(false)}`,
+  async fd=>{if((fd.get('ok')||'').trim()!=='RESET')return 'Tape RESET en majuscules.';
+    for(const b of S.b)await db.collection('batailles').doc(b.id).delete();
+    for(const p of S.p)await db.collection('parties').doc(p.id).delete();
+    for(const m of S.m)await db.collection('matchs').doc(m.id).set({phase:m.phase,a:m.a,b:m.b,statut:'prevu',t:m.t||0});
+    const ph=phases().map(x=>({...x,statut:x.n===1?'en cours':'à venir',controle:'',pn:{lib:0,opp:0,pil:0},recap:'',rouverte:false}));
+    await db.doc('campagne/config').update({phases:ph,phaseActive:1});setCur(null)});
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-mj]');if(!t||!db)return;
+  if(t.dataset.mj==='export')exportJson();else if(t.dataset.mj==='reset')resetForm();else if(t.dataset.mj==='code'){try{localStorage.removeItem('armaCode')}catch(x){}askCode()}});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act="seed"]');if(t&&db){t.disabled=true;seed().catch(x=>{$('status').textContent='Création impossible ('+(x?.code||'erreur')+').'})}},true);
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Seul celui qui connaît le code du groupe (dans le lien WhatsApp) peut lire et écrire.
+    // Impossible de lister les campagnes : sans le code, rien n'est visible.
+    match /campagnes/{code}/{document=**} {
+      allow read, write: if code.size() >= 16;
+    }
+  }
+}
