@@ -74,7 +74,7 @@ nav.tabs a{flex:none;padding:12px 14px;font:700 18px "Barlow Condensed";color:va
 nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 </style>
 <nav class="tabs"><div class="wrap">
-  <a href="#front">Front</a><a href="#partie">En partie</a><a href="#batailles">Batailles</a><a href="#joueurs">Joueurs</a><a href="#phases">Phases</a>
+  <a href="#front">Front</a><a href="#partie">Champ de bataille</a><a href="#batailles">Batailles</a><a href="#joueurs">Joueurs</a><a href="#phases">Phases</a>
 </div></nav>
 
 <style>
@@ -355,7 +355,7 @@ function tot(g,s){let p=0,se=0,cg=0,cd=0;for(let r=1;r<=5;r++){const x=g.sc?.[s]
 function renderLive(){
   const el=$('live');const g=S.p.find(x=>x.id===cur&&x.statut!=='terminee');
   if(!g){const enc=S.p.filter(x=>x.statut!=='terminee');
-    el.innerHTML=`<div class="secH" style="margin-top:0"><h2>Suivi en direct</h2><button class="btn main" data-act="newLive">Nouvelle partie</button></div>`+
+    el.innerHTML=`<div class="secH" style="margin-top:0"><h2>Champ de bataille</h2><button class="btn main" data-act="newLive">Nouvelle partie</button></div>`+
     (enc.map(x=>`<div class="match"><div class="vs">${esc(pname(x.a?.j))}<em>${tot(x,'a').pdv} – ${tot(x,'b').pdv}</em>${esc(pname(x.b?.j))}</div><div><span class="muted">Round ${+x.round||1}</span><button class="linkb" data-act="openLive" data-id="${esc(x.id)}">Reprendre</button></div></div>`).join('')
     ||'<p class="muted">Aucune partie en cours. Lancez le suivi au déploiement : les deux joueurs peuvent compter depuis leur téléphone, en même temps.</p>');return}
   const r=+g.round||1;
