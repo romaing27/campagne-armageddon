@@ -167,6 +167,14 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .lk{pointer-events:none;opacity:.55}
 .intd{margin:2px 0 10px;font-size:14px}.intd summary{cursor:pointer;color:var(--lava);font-weight:600;min-height:32px}.intd.live{margin:0;padding:4px 14px 8px}
 .intr .iq{margin:8px 0 2px;font-weight:700;font-size:13px;color:var(--mute)}.intr .il{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid var(--line)}.intr .il b{white-space:nowrap}
+.ipk{display:grid;gap:8px;margin-top:2px}.two:has(.ipk){grid-template-columns:minmax(0,1fr)}
+.icard{position:relative;display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px 40px 10px 12px;border:1.5px solid var(--line);border-left:6px solid var(--c);border-radius:6px;background:light-dark(#efeae2,#26221f);color:inherit;font:inherit;cursor:pointer;min-height:56px;transition:transform .12s,border-color .12s}
+.icard b{font:700 20px/1.1 "Barlow Condensed";letter-spacing:.01em}
+.icard small{font-size:13px;line-height:1.35;color:var(--mute)}.icard small.ia{color:var(--ink)}
+.icard .ick{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff}
+.icard.on{border-color:var(--c);background:light-dark(#fff,#2f2a25);box-shadow:0 0 0 2px var(--c) inset}.icard.on .ick{background:var(--c);border-color:var(--c)}
+.icard:active{transform:scale(.98)}.icard:focus-visible,.iother:focus-visible{outline:3px solid var(--lava);outline-offset:2px}
+.iother{justify-self:start;background:none;border:0;color:var(--lava);font:600 14px Barlow;min-height:36px;cursor:pointer;padding:0}.iother.on{text-decoration:underline}
 .scoreT{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}.scoreT div{border-top:4px solid var(--c);background:light-dark(#ebe6dd,#2a2622);padding:6px 8px;border-radius:3px;font-size:14px;display:flex;flex-direction:column}.scoreT b{color:var(--c)}.lockmsg{margin:0 0 8px;padding:8px 10px;border-radius:4px;background:light-dark(#fde7d9,#3a2418);font-size:14px;font-weight:600}
 .side small+small{margin-top:2px}
 </style>
@@ -504,7 +512,7 @@ function endLive(){const g=S.p.find(x=>x.id===cur);if(!g)return;const ta=tot(g,'
 
 /* ---------- formulaires ---------- */
 const ov=$('ov'),dlg=$('dlg');let onSave=null;
-function open(html,save){dlg.innerHTML=html;onSave=save;ov.classList.add('on');dlg.querySelector('input,select,textarea')?.focus()}
+function open(html,save){dlg.innerHTML=html;onSave=save;ov.classList.add('on');enhanceInt();dlg.querySelector('input,select,textarea')?.focus()}
 function close(){ov.classList.remove('on');dlg.innerHTML='';onSave=null}
 ov.addEventListener('click',e=>{if(e.target===ov)close()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('on'))close()});
@@ -517,6 +525,21 @@ dlg.addEventListener('submit',async e=>{e.preventDefault();if(!onSave)return;con
   catch(x){$('err').textContent=x?.code==='quota_exceeded'?'Base pleine : supprimez des entrées.':'Enregistrement impossible ('+(x?.code||'erreur')+'). Vérifiez le code du groupe et la connexion.';btn.disabled=false}});
 function armDelete(fn){const d=$('del');if(!d)return;d.addEventListener('click',async()=>{if(d.dataset.arm){await fn();close()}else{d.dataset.arm=1;d.textContent='Confirmer la suppression'}})}
 
+/* ---------- choix visuel des intentions ---------- */
+const intSummary=n=>{const r=Object.entries(INTR).find(([k])=>norm(k)===norm(n));if(!r)return{acc:'',act:'',max:0};
+  const acc=(r[1].find(([q])=>q===QA)?.[1][0][0]||'').replace(A35,'35+ PdV avec la mission');
+  const act=(r[1].find(([q])=>/^Action|^Cible|^Champion|^Idole|^Artefact|^Présence|^Décompte|^Trophées/.test(q))||[''])[0];
+  return{acc,act}};
+function enhanceInt(){dlg.querySelectorAll('select[id$="int"]').forEach(sel=>{if(sel.dataset.ipk)return;sel.dataset.ipk=1;sel.style.display='none';
+  const box=document.createElement('div');box.className='ipk';sel.after(box);
+  const draw=()=>{const opts=[...sel.options].filter(o=>o.value&&o.value!=='__autre');const s=sel.id[0];const A=pal($(s+'j')?.value);
+    if(!opts.length){box.innerHTML=`<p class="muted" style="font-size:14px;margin:4px 0">${A?'Pas d’intention dans le catalogue pour cette phase.':'Choisissez d’abord le commandant.'}</p>`;return}
+    const c=A?AL[A].c:'var(--lava)';
+    box.innerHTML=opts.map(o=>{const on=sel.value===o.value;const sm=intSummary(o.value);
+      return `<button type="button" class="icard${on?' on':''}" style="--c:${c}" data-v="${esc(o.value)}"><span class="ick">${on?'✓':''}</span><b>${esc(o.value)}</b>${sm.act?`<small class="ia">⚡ ${esc(sm.act)}</small>`:''}${sm.acc?`<small>🎯 Accomplie : ${esc(sm.acc)}</small>`:''}</button>`}).join('')
+      +`<button type="button" class="iother${sel.value==='__autre'?' on':''}" data-v="__autre">Autre intention…</button>`;
+    box.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{sel.value=b.dataset.v;sel.dispatchEvent(new Event('change'));draw()})};
+  new MutationObserver(draw).observe(sel,{childList:true});sel.addEventListener('change',draw);draw()})}
 /* ---------- règles des intentions (résumés des cartes, phase 1) ---------- */
 const QT='Tout round · fin de votre tour',Q2='Dès le round 2 · fin de votre phase de Commandement (fin de votre tour au round 5)',QF='Fin de la bataille',QA='Intention accomplie (1 carte) si…',QR='Tout round · fin du round de bataille';
 const A35='35 PdV ou plus marqués avec cette mission principale';
