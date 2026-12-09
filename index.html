@@ -158,11 +158,18 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .pl h3{font-size:26px}
 .rec{font:700 18px "Barlow Condensed";margin:6px 0}
 .pl ul{margin:4px 0 0;padding-left:18px;font-size:15px}
-.pl h4{margin:10px 0 0;font:600 14px Barlow;color:var(--mute)}
+.pl h4{margin:12px 0 0;font:600 14px Barlow;color:var(--mute)}
+.rw{margin-top:6px;padding:8px 10px;border-left:3px solid var(--c,var(--lava));background:light-dark(#ebe6dd,#2a2622);border-radius:3px;font-size:15px}
+.rw p{margin:3px 0 0;font-size:14px;line-height:1.4}
+.catg{background:var(--card);border:1.5px solid var(--line);border-radius:4px;padding:10px 14px;margin-bottom:8px}.catg summary{font:700 19px "Barlow Condensed";cursor:pointer;min-height:32px}
+.rlist .chk{min-height:40px;font-weight:500}
 </style>
 <section class="view" id="v-joueurs">
   <div class="secH" style="margin-top:0"><h2>Les commandants</h2><button class="btn" data-act="newPlayer">Ajouter un joueur</button></div>
   <div class="players" id="players"></div>
+  <div class="secH"><h2>Récompenses de la campagne</h2></div>
+  <p class="muted" style="margin-top:0">Résumés des cartes de talents, d’honneurs et de reliques. Touchez une catégorie pour la déplier.</p>
+  <div id="catalogue"></div>
 </section>
 
 <style>
@@ -221,6 +228,57 @@ const phases=()=>S.cfg?.phases||[];
 const active=()=>S.cfg?.phaseActive||1;
 const obj=()=>S.cfg?.objectif||3;
 
+/* ---------- catalogue des récompenses (résumés des cartes de la campagne) ---------- */
+const PERS='Une figurine de Personnage',PERSX='Une figurine de Personnage (hors Héros épiques)';
+const CAT=[
+ {t:'talent',nom:'Chef naturel',qui:PERS,effet:'Aura « Présence charismatique » : les unités amies à 9" ou moins (sauf celles sous leur demi-effectif) réussissent automatiquement leurs jets d’ébranlement.',bonus:['Seigneur de guerre','les unités amies à 9" ou moins ont aussi +1 en Cd.']},
+ {t:'talent',nom:'Stratégie infaillible',qui:PERS,effet:'Vous commencez la bataille avec 1 PC.',bonus:['Seigneur de guerre','2 PC au lieu de 1.']},
+ {t:'talent',nom:'Présence terrifiante',qui:PERS,effet:'Au début de la phase de Combat, choisissez une unité ennemie engagée avec cette unité : l’adversaire fait un jet d’ébranlement pour elle.',bonus:['Monstre/Véhicule','ce jet d’ébranlement subit −1.']},
+ {t:'talent',nom:'Redéploiement tactique',qui:PERS,effet:'À l’étape Redéployer des unités, jusqu’à 3 unités amies peuvent être redéployées ou placées en réserve stratégique, sans compter dans la limite des réserves.'},
+ {t:'talent',nom:'Trempés dans les combats',qui:PERS,effet:'L’unité peut tirer et déclarer une charge à un tour où elle a battu en retraite.',bonus:['Infanterie','elle peut aussi entreprendre une action ce tour-là.']},
+ {t:'talent',nom:'Veinards',qui:PERS,effet:'Une fois par bataille, quand une unité ennemie attaque cette unité : Svln 4+ jusqu’à la fin de ces attaques.'},
+ {t:'talent',nom:'Champion de la ligne de front',qui:PERS,effet:'Relance des jets de touche pour les attaques de cette unité contre une cible à 9" ou moins.'},
+ {t:'talent',nom:'Diriger en première ligne',qui:PERS,effet:'L’unité a Éclaireurs 6".',bonus:['Monté','Éclaireurs 9" à la place.']},
+ {t:'talent',nom:'Survivant né',qui:PERS,effet:'Insensible à la douleur 6+.',bonus:['Infanterie/Monté','Insensible à la douleur 5+ à la place.']},
+ {t:'honneur',ph:1,nom:'Feu et fureur',qui:PERS,effet:'Les armes de tir de l’unité gagnent [Assaut] et [Lourd].',bonus:['Monstre/Véhicule','relance des jets de touche de 1 avec ses armes [Déflagration].']},
+ {t:'honneur',ph:1,nom:'Tueur de rois',qui:PERS,effet:'Ses armes de mêlée gagnent [Précision] ; relance des jets de touche quand elle attaque une unité de Personnage.'},
+ {t:'honneur',ph:1,nom:'Vétérans inébranlables',qui:PERS,effet:'+1 en CO tant que l’unité n’est pas ébranlée.',bonus:['Infanterie','relance des jets de commandement de l’unité.']},
+ {t:'honneur',ph:1,nom:'Devoir impérissable',qui:PERS,effet:'En phase de Combat, après les attaques d’une unité ennemie contre cette unité : 1D6 par figurine détruite, chaque 5+ inflige 1 blessure mortelle à l’attaquant.',bonus:['Monstre','D3 blessures mortelles par 5+ au lieu d’une.']},
+ {t:'honneur',ph:1,nom:'Rôdeur des ombres',qui:PERS,effet:'L’unité a Discrétion.'},
+ {t:'relique',al:'pil',nom:'Cape des ombres',qui:PERSX,effet:'L’unité a Infiltrateurs.'},
+ {t:'relique',al:'pil',nom:'Arme fatidique',qui:PERSX,effet:'Armes de mêlée +1 en PA et en D ; en phase de Combat, relance des jets de blessure.'},
+ {t:'relique',al:'pil',nom:'Clairon du Maelström',qui:PERS,effet:'Les unités ennemies qui arrivent sur le champ de bataille ne peuvent pas être placées à 12" ou moins de la figurine.'},
+ {t:'relique',al:'pil',nom:'Orbe de perturbation',qui:PERS,effet:'Aura « Agent de la discorde » : un stratagème adverse qui cible une unité ennemie à 12" ou moins coûte 1 PC de plus.'},
+ {t:'relique',al:'pil',nom:'Champ téléporteur',qui:PERS,effet:'Une fois par bataille, à la fin de la phase de Tir adverse, si l’unité est non engagée et a été ciblée : retirez-la et placez-la en réserve stratégique ; elle aura Frappe en profondeur pour son prochain mouvement d’arrivée.'},
+ {t:'relique',al:'opp',nom:'Bioniques améliorés',qui:PERS,effet:'À votre phase de Commandement, récupère jusqu’à D3 PV. La première fois qu’elle est détruite : à la fin de la phase, 1D6 (+2 si Infanterie ou Montée), sur 4+ elle revient au plus près, non engagée, avec 3 PV.'},
+ {t:'relique',al:'opp',nom:'Téléporteur personnel',qui:PERS,effet:'L’unité a Frappe en profondeur ; une fois par bataille, le stratagème Arrivée précipitée lui coûte 0 PC.'},
+ {t:'relique',al:'opp',nom:'Talisman temporel',qui:PERSX,effet:'L’unité a Combat en premier.'},
+ {t:'relique',al:'opp',nom:'Ruinateur',qui:PERSX,effet:'Une fois par bataille, quand l’unité est choisie pour combattre : une arme de mêlée gagne [Blessures dévastatrices] et [À risque], et +moitié du numéro du round (arrondi au supérieur) en A et en F, jusqu’à la fin de la phase.'},
+ {t:'relique',al:'opp',nom:'Projecteur de champ énergétique',qui:PERSX,effet:'Svln 5+ contre les tirs ; chaque 6 non modifié sur une sauvegarde contre un tir inflige 1 blessure mortelle à l’attaquant après ses attaques.'},
+ {t:'relique',al:'lib',nom:'Lauriers stratégiques',qui:PERS,effet:'À votre phase de Commandement, si l’unité contrôle un objectif, faites un jet de commandement : réussite = +1 PC.'},
+ {t:'relique',al:'lib',nom:'Lame du sacrifice',qui:PERSX,effet:'Quand l’unité est choisie pour combattre, la figurine peut perdre 1 à 3 PV ; pour chaque PV perdu, ses armes de mêlée ont +1 en A, F et PA jusqu’à la fin de la phase.'},
+ {t:'relique',al:'lib',nom:'Armure de maître',qui:PERSX,effet:'Svln 4+ ; +1 en E, SV et PV.'},
+ {t:'relique',al:'lib',nom:'Grenade vortex',qui:PERS,effet:'Une fois par bataille, en phase de Tir quand l’unité tire : choisissez une unité ennemie non engagée à 8" ou moins, jetez 3D6, chaque 2+ inflige D3 blessures mortelles ; puis jet de risque pour l’unité.'},
+ {t:'relique',al:'lib',nom:'Le Tarot de l’Empereur',qui:PERS,effet:'Au début de votre première phase de Commandement : en Missions fixes, échangez une mission contre une autre ; en Missions tactiques, regardez les 3 cartes du dessus et remettez-les dans l’ordre voulu.'}];
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,"'").trim();
+const catFind=n=>CAT.find(c=>norm(c.nom)===norm(n));
+const TYP={talent:'Talent de bataille',honneur:'Honneur de bataille',relique:'Relique'};
+function rwHtml(nom,ctx){const c=catFind(nom);
+  return `<div class="rw"><b>${esc(c?c.nom:nom)}</b>${ctx?` <span class="muted">· ${esc(ctx)}</span>`:''}
+  ${c?`<p>${esc(c.effet)}</p>${c.bonus?`<p><b>Bonus ${esc(c.bonus[0])} :</b> ${esc(c.bonus[1])}</p>`:''}<p class="muted">${esc(c.qui)}</p>`:'<p class="muted">Pas encore dans le catalogue.</p>'}</div>`}
+function rwSelect(id,name,type,sel){
+  const list=CAT.filter(c=>c.t===type);const known=!sel||catFind(sel);
+  const groups=type==='honneur'?[...new Set(list.map(c=>c.ph))].map(ph=>[`Phase ${ph}`,list.filter(c=>c.ph===ph)]):[[TYP[type],list]];
+  return `<select id="${id}" name="${name}" data-other="${id}x"><option value="">— aucun —</option>${groups.map(([g,l])=>`<optgroup label="${g}">${l.map(c=>`<option ${norm(c.nom)===norm(sel)?'selected':''}>${esc(c.nom)}</option>`).join('')}</optgroup>`).join('')}<option value="__autre" ${known?'':'selected'}>Autre…</option></select>
+  <input id="${id}x" name="${name}x" placeholder="Nom (texte libre)" value="${known?'':esc(sel)}" style="display:${known?'none':'block'}">`}
+function wireOther(){dlg.querySelectorAll('select[data-other]').forEach(s=>{const x=$(s.dataset.other);s.addEventListener('change',()=>{x.style.display=s.value==='__autre'?'block':'none'})})}
+const rwVal=(fd,n)=>{const v=fd.get(n);return (v==='__autre'?(fd.get(n+'x')||''):(v||'')).trim()};
+function renderCatalogue(){
+  $('catalogue').innerHTML=[['talent','Talents de bataille'],['honneur','Honneurs de bataille'],...AK.map(k=>['relique:'+k,'Reliques des '+AL[k].n])].map(([k,t])=>{
+    const[ty,al]=k.split(':');const l=CAT.filter(c=>c.t===ty&&(!al||c.al===al));
+    return `<details class="catg"><summary>${t} <span class="muted">(${l.length})</span></summary>${l.map(c=>rwHtml(c.nom,c.ph?'phase '+c.ph:'')).join('')}</details>`}).join('');
+}
+
 function stats(){
   const st={};AK.forEach(k=>st[k]={bat:0,v:0,int:0,pb:0,pv:0,pi:0});
   const pl={};S.j.forEach(p=>pl[p.id]={p:0,v:0,n:0,d:0,int:0,hon:[],tal:[]});
@@ -231,7 +289,7 @@ function stats(){
       const side=b[s];if(!side)continue;const P=pl[side.j];const A=pal(side.j);
       const res=b.v==='nul'?'n':(b.v===s?'v':'d');
       if(P){P.p++;P[res]++;if(side.ok)P.int++;
-        if(res==='v'&&b.hon)P.hon.push(b.hon);if(res==='d'&&b.tal)P.tal.push(b.tal);}
+        const opp=b[s==='a'?'b':'a'];const ctx='phase '+b.phase+' · contre '+pname(opp?.j);if(res==='v'&&b.hon)P.hon.push([b.hon,ctx]);if(res==='d'&&b.tal)P.tal.push([b.tal,ctx]);}
       if(A){al.add(A);if(res==='v'){st[A].v++;if(cur)st[A].pv++;}if(side.ok){st[A].int++;if(cur)st[A].pi++;}}
     }
     al.forEach(A=>{st[A].bat++;if(cur)st[A].pb++;});
@@ -312,11 +370,12 @@ function renderPlayers(){
     return `<article class="pl" style="--c:${A.c}"><h3>${esc(p.nom)}</h3><div><span class="tag" style="--c:${A.c}">${A.n}</span> <span class="muted">${esc(p.faction||'faction à préciser')}</span></div>
     ${p.force?`<div style="margin-top:6px"><b>${esc(p.force)}</b></div>`:''}${p.warlord?`<div class="muted">Seigneur de guerre : ${esc(p.warlord)}</div>`:''}
     <div class="rec">${s.v} V · ${s.n} N · ${s.d} D · ${s.int} intention${s.int>1?'s':''}</div>
-    ${s.hon.length?`<h4>Honneurs de bataille</h4><ul>${s.hon.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
-    ${s.tal.length?`<h4>Talents de bataille</h4><ul>${s.tal.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
-    ${rel.length?`<h4>Reliques</h4><ul>${rel.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+    ${s.hon.length?`<h4>Honneurs de bataille</h4>${s.hon.map(([n,c])=>rwHtml(n,c)).join('')}`:''}
+    ${s.tal.length?`<h4>Talents de bataille</h4>${s.tal.map(([n,c])=>rwHtml(n,c)).join('')}`:''}
+    ${rel.length?`<h4>Reliques</h4>${rel.map(n=>rwHtml(n)).join('')}`:''}
     ${p.notes?`<p class="recit">${esc(p.notes)}</p>`:''}
     <div class="meta"><span></span><button class="linkb" data-act="editPlayer" data-id="${esc(p.id)}">Modifier</button></div></article>`}).join('')||'<p class="muted">Aucun joueur.</p>';
+  renderCatalogue();
 }
 
 const bar=()=>({hon:1,int:1,ctrl:2,...(S.cfg?.bareme||{})});
@@ -436,14 +495,14 @@ function battleForm(b,match,pre){
   <div class="f"><label for="ti">Titre (facultatif)</label><input id="ti" name="titre" value="${esc(b.titre||'')}" placeholder="ex. L'embuscade du fleuve Erebus"></div>
   ${sideBox('a',b.a,b.phase)}${sideBox('b',b.b,b.phase)}
   <div class="f"><label for="vi">Résultat</label><select id="vi" name="v"><option value="">Selon les points de victoire</option><option value="a" ${b.v==='a'?'selected':''}>Victoire du joueur A</option><option value="b" ${b.v==='b'?'selected':''}>Victoire du joueur B</option><option value="nul" ${b.v==='nul'?'selected':''}>Égalité</option></select></div>
-  <div class="two"><div class="f"><label for="ho">Honneur de bataille (vainqueur)</label><input id="ho" name="hon" value="${esc(b.hon||'')}"></div><div class="f"><label for="ta">Talent de bataille (perdant)</label><input id="ta" name="tal" value="${esc(b.tal||'')}"></div></div>
+  <div class="two"><div class="f"><label for="ho">Honneur de bataille (vainqueur)</label>${rwSelect('ho','hon','honneur',b.hon)}</div><div class="f"><label for="ta">Talent de bataille (perdant)</label>${rwSelect('ta','tal','talent',b.tal)}</div></div>
   <div class="f"><label for="re">Récit de la bataille</label><textarea id="re" name="recit" placeholder="Ce qui s'est passé sur le champ de bataille…">${esc(b.recit||'')}</textarea></div>${foot(!isNew)}`,
   async fd=>{
     const side=s=>{let i=fd.get(s+'int');if(i==='__autre')i=(fd.get(s+'intx')||'').trim();const p=fd.get(s+'pdv');return{j:fd.get(s+'j'),int:i||'',ok:!!fd.get(s+'ok'),pdv:p===''?null:+p}};
     const A=side('a'),B=side('b');
     if(!A.j||!B.j)return 'Choisissez les deux commandants.';if(A.j===B.j)return 'Un joueur ne peut pas s’affronter lui-même.';
     let v=fd.get('v');if(!v){if(A.pdv==null||B.pdv==null)return 'Indiquez le résultat ou les points de victoire des deux joueurs.';v=A.pdv>B.pdv?'a':B.pdv>A.pdv?'b':'nul'}
-    const doc={phase:+fd.get('phase'),date:fd.get('date')||today(),titre:(fd.get('titre')||'').trim(),a:A,b:B,v,hon:(fd.get('hon')||'').trim(),tal:(fd.get('tal')||'').trim(),recit:(fd.get('recit')||'').trim(),t:b.t||Date.now(),match:b.match||match?.id||''};
+    const doc={phase:+fd.get('phase'),date:fd.get('date')||today(),titre:(fd.get('titre')||'').trim(),a:A,b:B,v,hon:rwVal(fd,'hon'),tal:rwVal(fd,'tal'),recit:(fd.get('recit')||'').trim(),t:b.t||Date.now(),match:b.match||match?.id||''};
     const ref=isNew?db.collection('batailles').doc():db.collection('batailles').doc(b.id);
     await ref.set(doc);
     if(match)await db.collection('matchs').doc(match.id).update({statut:'joue',bataille:ref.id});
@@ -453,10 +512,14 @@ function battleForm(b,match,pre){
     const sync=()=>{x.style.display=it.value==='__autre'?'block':'none'};
     sel.onchange=()=>{it.innerHTML=intOpts(sel.value,+$('ph').value,'');sync()};it.onchange=sync;sync()}
     $('ph').onchange=()=>{for(const s of['a','b'])$(s+'int').innerHTML=intOpts($(s+'j').value,+$('ph').value,'')}};
-  wire();
+  wire();wireOther();
   armDelete(async()=>{await db.collection('batailles').doc(b.id).delete();if(b.match)try{await db.collection('matchs').doc(b.match).update({statut:'prevu'})}catch(e){}});
 }
 
+const relList=p=>(p.reliques||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const relOther=p=>relList(p).filter(n=>!catFind(n)).join('\n');
+function relChecks(p,al){const have=relList(p).map(norm);al=al||p.alliance||'lib';
+  return [al,...AK.filter(k=>k!==al)].map(k=>`<div class="muted" style="font-size:13px;margin-top:6px">${AL[k].n}${k===al?' (son alliance)':''}</div>`+CAT.filter(c=>c.t==='relique'&&c.al===k).map(c=>`<label class="chk"><input type="checkbox" name="rel" value="${esc(c.nom)}" ${have.includes(norm(c.nom))?'checked':''}> ${esc(c.nom)}</label>`).join('')).join('')}
 function playerForm(p){const isNew=!p;p=p||{};
   open(`<h2>${isNew?'Nouveau commandant':'Modifier '+esc(p.nom)}</h2>
   <div class="two"><div class="f"><label for="pn">Nom du joueur</label><input id="pn" name="nom" required value="${esc(p.nom||'')}"></div>
@@ -464,11 +527,12 @@ function playerForm(p){const isNew=!p;p=p||{};
   <div class="two"><div class="f"><label for="pf">Faction</label><select id="pf" name="faction">${facOpts(p.faction)}</select></div>
   <div class="f"><label for="pw">Seigneur de guerre</label><input id="pw" name="warlord" value="${esc(p.warlord||'')}"></div></div>
   <div class="f"><label for="pfo">Nom de la force / bande / compagnie</label><input id="pfo" name="force" value="${esc(p.force||'')}"></div>
-  <div class="f"><label for="pr">Reliques (une par ligne)</label><textarea id="pr" name="reliques">${esc(p.reliques||'')}</textarea></div>
+  <div class="f"><span style="font-weight:600;font-size:15px">Reliques</span><div class="rlist" id="rlist">${relChecks(p)}</div><label for="pr" class="muted" style="font-size:14px;font-weight:400">Autres reliques (une par ligne)</label><textarea id="pr" name="reliques" style="min-height:60px">${esc(relOther(p))}</textarea></div>
   <div class="f"><label for="pno">Notes de lore</label><textarea id="pno" name="notes">${esc(p.notes||'')}</textarea></div>${foot(!isNew)}`,
   async fd=>{const nom=(fd.get('nom')||'').trim();if(!nom)return 'Le nom est obligatoire.';
-    const d={nom,alliance:fd.get('alliance'),faction:(fd.get('faction')||'').trim(),warlord:(fd.get('warlord')||'').trim(),force:(fd.get('force')||'').trim(),reliques:fd.get('reliques')||'',notes:fd.get('notes')||''};
+    const d={nom,alliance:fd.get('alliance'),faction:(fd.get('faction')||'').trim(),warlord:(fd.get('warlord')||'').trim(),force:(fd.get('force')||'').trim(),reliques:[...fd.getAll('rel'),...(fd.get('reliques')||'').split('\n').map(x=>x.trim()).filter(Boolean)].join('\n'),notes:fd.get('notes')||''};
     await (isNew?db.collection('joueurs').doc():db.collection('joueurs').doc(p.id)).set(d)});
+  $('pa').addEventListener('change',()=>{const keep=[...dlg.querySelectorAll('input[name=rel]:checked')].map(i=>i.value).join('\n');$('rlist').innerHTML=relChecks({reliques:keep},$('pa').value)});
   armDelete(()=>db.collection('joueurs').doc(p.id).delete());
 }
 
