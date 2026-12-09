@@ -163,7 +163,7 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .rw p{margin:3px 0 0;font-size:14px;line-height:1.4}
 .catg{background:var(--card);border:1.5px solid var(--line);border-radius:4px;padding:10px 14px;margin-bottom:8px}.catg summary{font:700 19px "Barlow Condensed";cursor:pointer;min-height:32px}
 .rlist .chk{min-height:40px;font-weight:500}
-.pickc{display:block;width:100%;text-align:left;background:none;border:0;padding:0;margin:0 0 6px;cursor:pointer;color:inherit;font:inherit}.pickc .rw{border:1.5px solid var(--lava)}
+.pickc{display:block;width:100%;text-align:left;background:none;border:0;padding:0;margin:0 0 6px;cursor:pointer;color:inherit;font:inherit}.pickc .rw{border:1.5px dashed var(--line)}.pickc.on .rw{border:2px solid var(--opp)}
 .side small+small{margin-top:2px}
 </style>
 <section class="view" id="v-joueurs">
@@ -504,7 +504,7 @@ function battleForm(b,match,pre){
   <div class="f"><label for="re">Récit de la bataille</label><textarea id="re" name="recit" placeholder="Ce qui s'est passé sur le champ de bataille…">${esc(b.recit||'')}</textarea></div>${foot(!isNew)}`,
   async fd=>{
     const side=s=>{let i=fd.get(s+'int');if(i==='__autre')i=(fd.get(s+'intx')||'').trim();const p=fd.get(s+'pdv');return{j:fd.get(s+'j'),int:i||'',ok:!!fd.get(s+'ok'),pdv:p===''?null:+p}};
-    const A=side('a'),B=side('b');A.rw=rwVal(fd,'arw');B.rw=rwVal(fd,'brw');
+    const A=side('a'),B=side('b');A.rw=rwVal(fd,'arw');B.rw=rwVal(fd,'brw');A.tirages=rwState.a.t?rwState.a.dr:[];B.tirages=rwState.b.t?rwState.b.dr:[];
     if(!A.j||!B.j)return 'Choisissez les deux commandants.';if(A.j===B.j)return 'Un joueur ne peut pas s’affronter lui-même.';
     let v=fd.get('v');if(!v){if(A.pdv==null||B.pdv==null)return 'Indiquez le résultat ou les points de victoire des deux joueurs.';v=A.pdv>B.pdv?'a':B.pdv>A.pdv?'b':'nul'}
     const doc={phase:+fd.get('phase'),date:fd.get('date')||today(),titre:(fd.get('titre')||'').trim(),a:A,b:B,v,hon:'',tal:'',recit:(fd.get('recit')||'').trim(),t:b.t||Date.now(),match:b.match||match?.id||''};
@@ -521,24 +521,27 @@ function battleForm(b,match,pre){
   const curV=()=>{const v=$('vi').value;if(v)return v;const a=$('apdv').value,c=$('bpdv').value;if(a===''||c==='')return '';return +a>+c?'a':+c>+a?'b':'nul'};
   const typeFor=s=>{const v=curV(),ph=+$('ph').value;if(!v)return null;if(v===s)return 'honneur';return ph>=3?null:'talent'};
   const okOf=s=>dlg.querySelector(`input[name=${s}ok]`).checked;
-  const rwState={a:{t:undefined,v:sideRw(b,'a')},b:{t:undefined,v:sideRw(b,'b')}};
+  const rwState={a:{t:undefined,v:sideRw(b,'a'),dr:[...(b.a?.tirages||[])]},b:{t:undefined,v:sideRw(b,'b'),dr:[...(b.b?.tirages||[])]}};
+  const maxDr=s=>okOf(s)?2:1;
   const renderRw=()=>{for(const s of['a','b']){const cur=$(s+'rw');if(cur&&rwState[s].t){rwState[s].v=cur.value==='__autre'?($(s+'rwx').value||''):cur.value}}
-    $('rwBox').innerHTML=['a','b'].map(s=>{const t=typeFor(s);const nm=pname($(s+'j').value);
-      if(t&&rwState[s].t&&rwState[s].t!==t)rwState[s].v='';rwState[s].t=t;
+    $('rwBox').innerHTML=['a','b'].map(s=>{const t=typeFor(s);const nm=pname($(s+'j').value);const st=rwState[s];
+      if(t&&st.t&&st.t!==t){st.v='';st.dr=[]}st.t=t;
       if(!t)return `<div class="f"><b>${esc(nm)}</b><span class="muted" style="font-size:14px">${curV()?'Pas de carte à piocher.':'Indiquez le résultat ou les PdV.'}</span></div>`;
-      return `<div class="f"><label for="${s}rw">${esc(nm)} · ${t==='honneur'?'honneur de bataille':'talent de bataille'}</label>${rwSelect(s+'rw',s+'rw',t,rwState[s].v)}
-      <button type="button" class="btn" data-draw="${s}">🎲 Tirer au sort${okOf(s)?' (2 cartes, en garder 1)':''}</button><div class="pick" id="${s}pick"></div></div>`}).join('');
+      const mx=maxDr(s),n=st.dr.length;
+      const picks=n?`<p style="margin:8px 0 4px;font-size:14px">Cartes piochées (${n}/${Math.max(mx,n)})${n>1?' : touchez celle à garder':''}</p>`+st.dr.map(c=>{const on=norm(c)===norm(st.v);
+        return `<button type="button" class="pickc${on?' on':''}" data-keep="${s}" data-n="${esc(c)}">${rwHtml(c,on?'✓ gardée':(n>1?'toucher pour garder':''))}</button>`}).join(''):'';
+      const btn=n<mx?`<button type="button" class="btn${n?' main':''}" data-draw="${s}">🎲 ${n?'Tirer la 2e carte (intention accomplie)':'Tirer une carte'}</button>${!n&&mx===2?'<p class="muted" style="margin:4px 0 0;font-size:13px">Intention accomplie : 2 tirages possibles, une seule carte gardée.</p>':''}`
+        :`<p class="muted" style="margin:6px 0 0;font-size:13px">Tirages utilisés : ${n}/${mx}.</p>`;
+      return `<div class="f"><label for="${s}rw">${esc(nm)} · ${t==='honneur'?'honneur de bataille':'talent de bataille'}</label>${rwSelect(s+'rw',s+'rw',t,st.v)}${picks}${btn}</div>`}).join('');
     wireOther()};
-  const draw=s=>{const t=typeFor(s),ph=+$('ph').value;if(!t)return;
-    const own=ownedRw(b.id,$(s+'j').value);
+  const draw=s=>{const t=typeFor(s),ph=+$('ph').value,st=rwState[s];if(!t||st.dr.length>=maxDr(s))return;
+    const own=ownedRw(b.id,$(s+'j').value);st.dr.forEach(n=>own.add(norm(n)));
     const pool=CAT.filter(c=>c.t===t&&(t!=='honneur'||c.ph===ph)&&!own.has(norm(c.nom)));
-    const out=$(s+'pick');if(!pool.length){out.innerHTML='<p class="err">Ce joueur a déjà toutes les cartes de cette pile.</p>';return}
-    const got=shuffle(pool).slice(0,okOf(s)?2:1);
-    const setV=n=>{$(s+'rw').value=n;$(s+'rwx').style.display='none';out.innerHTML=`<p class="ok">Carte gardée : ${esc(n)}</p>`};
-    if(got.length===1){setV(got[0].nom);return}
-    out.innerHTML='<p style="margin:6px 0 4px;font-size:14px">Choisissez la carte à garder :</p>'+got.map((c,i)=>`<button type="button" class="pickc" data-i="${i}">${rwHtml(c.nom)}</button>`).join('');
-    out.querySelectorAll('.pickc').forEach(bt=>bt.onclick=()=>setV(got[+bt.dataset.i].nom))};
-  $('rwBox').addEventListener('click',e=>{const t=e.target.closest('[data-draw]');if(t)draw(t.dataset.draw)});
+    if(!pool.length){alertIn(s,'Ce joueur a déjà toutes les cartes de cette pile.');return}
+    const c=shuffle(pool)[0];st.dr.push(c.nom);if(st.dr.length===1)$(s+'rw').value=c.nom;renderRw()};
+  const alertIn=(s,m)=>{const x=document.createElement('p');x.className='err';x.textContent=m;$(s+'rw').parentElement.append(x)};
+  $('rwBox').addEventListener('click',e=>{const t=e.target.closest('[data-draw]');if(t){draw(t.dataset.draw);return}
+    const k=e.target.closest('[data-keep]');if(k){const s=k.dataset.keep;$(s+'rw').value=k.dataset.n;$(s+'rwx').style.display='none';renderRw()}});
   ['vi','apdv','bpdv','ph','aj','bj'].forEach(id=>$(id).addEventListener('change',renderRw));
   ['apdv','bpdv'].forEach(id=>$(id).addEventListener('input',renderRw));
   dlg.querySelectorAll('input[name=aok],input[name=bok]').forEach(i=>i.addEventListener('change',renderRw));
