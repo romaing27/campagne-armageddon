@@ -167,13 +167,21 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .lk{pointer-events:none;opacity:.55}
 .intd{margin:2px 0 10px;font-size:14px}.intd summary{cursor:pointer;color:var(--lava);font-weight:600;min-height:32px}.intd.live{margin:0;padding:4px 14px 8px}
 .intr .iq{margin:8px 0 2px;font-weight:700;font-size:13px;color:var(--mute)}.intr .il{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid var(--line)}.intr .il b{white-space:nowrap}
-.ipk{display:grid;gap:8px;margin-top:2px}.two:has(.ipk){grid-template-columns:minmax(0,1fr)}
-.icard{position:relative;display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px 40px 10px 12px;border:1.5px solid var(--line);border-left:6px solid var(--c);border-radius:6px;background:light-dark(#efeae2,#26221f);color:inherit;font:inherit;cursor:pointer;min-height:56px;transition:transform .12s,border-color .12s}
-.icard b{font:700 20px/1.1 "Barlow Condensed";letter-spacing:.01em}
-.icard small{font-size:13px;line-height:1.35;color:var(--mute)}.icard small.ia{color:var(--ink)}
+.ipk{display:grid;gap:8px;margin-top:2px}.two:has(.ipk){grid-template-columns:minmax(0,1fr)}.box:has(.ipk) .intd:not(.live):not(.icmis):not(.ipk .intd){display:none}
+.dlab{font-size:13px;color:var(--mute)}.dchips{display:flex;gap:6px;flex-wrap:wrap}
+.dchip{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;padding:6px 4px;border:1.5px solid var(--line);border-radius:6px;background:none;color:inherit;font:600 11px Barlow;cursor:pointer;opacity:.7}
+.dchip.on{opacity:1;border-color:var(--lava);background:light-dark(#fff,#2f2a25);box-shadow:0 0 0 2px var(--lava) inset}
+.dhint{margin:2px 0;font-size:14px;padding:6px 10px;border-radius:4px;background:light-dark(#fde7d9,#3a2418)}
+.brief{display:grid;gap:2px;margin-top:6px}.brow{display:grid;grid-template-columns:78px 72px minmax(0,1fr);align-items:center;gap:6px;padding:4px 6px;border-radius:4px;font-size:13px;opacity:.55}
+.brow.mine{opacity:.85}.brow.on{opacity:1;background:light-dark(#fde7d9,#3a2418);outline:2px solid var(--lava)}.brow i{font-size:10px;margin:0 2px;color:var(--mute)}.brow b{font:700 15px "Barlow Condensed"}.bm,.bo{display:flex;align-items:center;flex-wrap:wrap}
+.icard{position:relative;border:1.5px solid var(--line);border-left:6px solid var(--c);border-radius:6px;background:light-dark(#efeae2,#26221f);transition:opacity .15s}
+.icard.dim{opacity:.5}.icard.on{border-color:var(--c);background:light-dark(#fff,#2f2a25);box-shadow:0 0 0 2px var(--c) inset;opacity:1}
+.icsel{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:10px 40px 8px 12px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;min-height:52px}
+.icsel b{font:700 20px/1.1 "Barlow Condensed"}.icsel small{font-size:13px;line-height:1.35;color:var(--mute)}.icsel small.ia{color:var(--ink)}.icsel small.imp{color:var(--c);font-weight:700}
 .icard .ick{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff}
-.icard.on{border-color:var(--c);background:light-dark(#fff,#2f2a25);box-shadow:0 0 0 2px var(--c) inset}.icard.on .ick{background:var(--c);border-color:var(--c)}
-.icard:active{transform:scale(.98)}.icard:focus-visible,.iother:focus-visible{outline:3px solid var(--lava);outline-offset:2px}
+.icard.on .ick{background:var(--c);border-color:var(--c)}
+.icmis{padding:0 12px 8px;font-size:14px}.icmis summary{cursor:pointer;color:var(--c);font-weight:600;min-height:30px}
+.icsel:focus-visible,.iother:focus-visible,.dchip:focus-visible{outline:3px solid var(--lava);outline-offset:2px}
 .iother{justify-self:start;background:none;border:0;color:var(--lava);font:600 14px Barlow;min-height:36px;cursor:pointer;padding:0}.iother.on{text-decoration:underline}
 .scoreT{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}.scoreT div{border-top:4px solid var(--c);background:light-dark(#ebe6dd,#2a2622);padding:6px 8px;border-radius:3px;font-size:14px;display:flex;flex-direction:column}.scoreT b{color:var(--c)}.lockmsg{margin:0 0 8px;padding:8px 10px;border-radius:4px;background:light-dark(#fde7d9,#3a2418);font-size:14px;font-weight:600}
 .side small+small{margin-top:2px}
@@ -475,7 +483,7 @@ function renderLive(){
 function liveSide(g,s,r){const d=g[s]||{};const A=pal(d.j);const t=tot(g,s);const x=g.sc?.[s]?.['r'+r]||{};
   const stp=(f,label)=>`<div class="row"><span>${label}</span><div class="step"><button type="button" aria-label="Retirer 1" data-act="inc" data-s="${s}" data-f="${f}" data-v="-1">−</button><b>${+x[f]||0}</b><button type="button" aria-label="Ajouter 1" data-act="inc" data-s="${s}" data-f="${f}" data-v="1">+</button></div></div>`;
   const chips=f=>`<div class="chips">${[2,3,4,5,10].map(v=>`<button type="button" class="chip" data-act="inc" data-s="${s}" data-f="${f}" data-v="${v}">+${v}</button>`).join('')}</div>`;
-  return `<article class="pcard" style="--c:${A?AL[A].c:'var(--ink)'}"><header><div><h3>${esc(pname(d.j))}</h3><span class="muted">${A?AL[A].n:''}${pj(d.j)?.faction?' · '+esc(pj(d.j).faction):''}</span></div><span class="pdvT">${t.pdv} PdV</span></header>
+  return `<article class="pcard" style="--c:${A?AL[A].c:'var(--ink)'}"><header><div><h3>${d.dispo?dIcon(d.dispo,24)+' ':''}${esc(pname(d.j))}</h3><span class="muted">${A?AL[A].n:''}${pj(d.j)?.faction?' · '+esc(pj(d.j).faction):''}</span></div><span class="pdvT">${t.pdv} PdV</span></header>
   <div class="row"><b style="font:700 17px 'Barlow Condensed'">Points de commandement</b><div class="step"><button type="button" aria-label="Retirer 1 PC" data-act="inc" data-s="${s}" data-f="cp" data-v="-1">−</button><b>${+g.sc?.[s]?.cp||0}</b><button type="button" aria-label="Ajouter 1 PC" data-act="inc" data-s="${s}" data-f="cp" data-v="1">+</button></div></div>
   <div class="sect"><span>Intention · ${esc(d.int||'non choisie')}</span><span>${t.p} PdV</span></div>${intRules(d.int)?`<details class="intd live" data-k="${s}" ${openIntr.has(s)?'open':''}><summary>Règles de l’intention</summary>${intRules(d.int)}</details>`:''}${stp('p','PdV ce round')}${chips('p')}
   <div class="sect"><span>Missions secondaires</span><span>${t.s} PdV</span></div>${stp('s','PdV ce round')}${chips('s')}</article>`}
@@ -495,7 +503,7 @@ function liveForm(mid){
   <div class="f"><label for="lp">Phase</label><select id="lp" name="phase">${phOpts(active())}</select></div>
   ${['a','b'].map(s=>`<div class="box"><h3>Joueur ${s.toUpperCase()}</h3><div class="f"><label for="${s}j">Commandant</label><select id="${s}j" name="${s}j">${pOpts()}</select></div>
   <div class="f"><label for="${s}int">Intention</label><select id="${s}int" name="${s}int">${intOpts('',active(),'')}</select><input name="${s}intx" id="${s}intx" placeholder="Intention (texte libre)" style="display:none"></div></div>`).join('')}${foot(false)}`,
-  async fd=>{const sd=s=>{let i=fd.get(s+'int');if(i==='__autre')i=(fd.get(s+'intx')||'').trim();return{j:fd.get(s+'j'),int:i||''}};const A=sd('a'),B=sd('b');
+  async fd=>{const sd=s=>{let i=fd.get(s+'int');if(i==='__autre')i=(fd.get(s+'intx')||'').trim();return{j:fd.get(s+'j'),int:i||'',dispo:fd.get(s+'dispo')||''}};const A=sd('a'),B=sd('b');
     if(!A.j||!B.j||A.j===B.j)return 'Choisissez deux commandants différents.';
     const ref=db.collection('parties').doc();await ref.set({phase:+fd.get('phase'),match:fd.get('match')||'',a:A,b:B,round:1,sc:{},statut:'en cours',t:Date.now()});
     setCur(ref.id);go('partie');renderLive()});
@@ -525,21 +533,54 @@ dlg.addEventListener('submit',async e=>{e.preventDefault();if(!onSave)return;con
   catch(x){$('err').textContent=x?.code==='quota_exceeded'?'Base pleine : supprimez des entrées.':'Enregistrement impossible ('+(x?.code||'erreur')+'). Vérifiez le code du groupe et la connexion.';btn.disabled=false}});
 function armDelete(fn){const d=$('del');if(!d)return;d.addEventListener('click',async()=>{if(d.dataset.arm){await fn();close()}else{d.dataset.arm=1;d.textContent='Confirmer la suppression'}})}
 
-/* ---------- choix visuel des intentions ---------- */
-const intSummary=n=>{const r=Object.entries(INTR).find(([k])=>norm(k)===norm(n));if(!r)return{acc:'',act:'',max:0};
+/* ---------- dispositions des forces, briefing et choix visuel des intentions ---------- */
+const DISPO=[['crane','Crâne'],['losange','Losange'],['dague','Dague'],['croix','Croix'],['oeil','Œil']];
+const dIcon=(k,sz=30)=>{const v={
+  crane:`<path d="M5 3h22v15c0 6-5 10-11 12C10 28 5 24 5 18z" fill="#2f7d3a" stroke="#fff" stroke-width="1.5"/><circle cx="16" cy="14" r="6" fill="#eee"/><rect x="12.5" y="18" width="7" height="4" rx="1" fill="#eee"/><circle cx="13.6" cy="14" r="1.6" fill="#2f7d3a"/><circle cx="18.4" cy="14" r="1.6" fill="#2f7d3a"/>`,
+  losange:`<path d="M16 2l14 14-14 14L2 16z" fill="#b8901c" stroke="#fff" stroke-width="1.5"/><circle cx="16" cy="16" r="3" fill="#fff"/><path d="M16 6v5M16 21v5M6 16h5M21 16h5" stroke="#fff" stroke-width="2"/>`,
+  dague:`<path d="M2 5h28L16 29z" fill="#a3242f" stroke="#fff" stroke-width="1.5"/><path d="M16 7v15M12.5 10h7" stroke="#fff" stroke-width="2.2"/>`,
+  croix:`<path d="M9 3h14l7 13-7 13H9L2 16z" fill="#1f5b9e" stroke="#fff" stroke-width="1.5"/><path d="M11 11l10 10M21 11L11 21" stroke="#fff" stroke-width="3"/>`,
+  oeil:`<circle cx="16" cy="16" r="14" fill="#16807e" stroke="#fff" stroke-width="1.5"/><path d="M6 16c5-6 15-6 20 0-5 6-15 6-20 0z" fill="#fff"/><circle cx="16" cy="16" r="3.2" fill="#16807e"/>`}[k]||'';
+  return `<svg viewBox="0 0 32 32" width="${sz}" height="${sz}" aria-hidden="true">${v}</svg>`};
+const dName=k=>(DISPO.find(d=>d[0]===k)||['',k])[1];
+// Briefings phase 1 (cartes de la campagne) : [mes dispositions, [[dispositions adverses, intention], …]]
+const CHART={1:{
+ lib:[[['crane','losange'],[[['crane','oeil'],'Assaut orbital'],[['croix','dague','losange'],'Bastion vital']]],[['dague'],[[['dague','croix','oeil'],'Sécuriser le périmètre'],[['crane','losange'],'Assaut orbital']]],[['croix','oeil'],[[['crane','croix'],'Bastion vital'],[['oeil','dague','losange'],'Sécuriser le périmètre']]]],
+ opp:[[['crane','croix'],[[['losange','dague','crane'],'Retranchement'],[['croix','oeil'],'Repérer et dépouiller']]],[['oeil'],[[['crane','croix','losange'],'Repérer et dépouiller'],[['dague','oeil'],"Repousser l'ennemi"]]],[['dague','losange'],[[['dague','oeil','crane'],"Repousser l'ennemi"],[['losange','croix'],'Retranchement']]]],
+ pil:[[['crane','croix'],[[['losange','oeil'],'Infiltration clandestine'],[['dague','croix','crane'],"Repérage d'avant-garde"]]],[['oeil'],[[['oeil','losange','crane'],'Établir le contact'],[['croix','dague'],'Infiltration clandestine']]],[['dague','losange'],[[['crane','losange','dague'],"Repérage d'avant-garde"],[['croix','oeil'],'Établir le contact']]]]}};
+const intentionFor=(al,ph,mine,opp)=>{const rows=CHART[ph]?.[al];if(!rows||!mine||!opp)return '';const r=rows.find(x=>x[0].includes(mine));const b=r&&r[1].find(x=>x[0].includes(opp));return b?b[1]:''};
+const lastDispo=pid=>{for(const b of sorted())for(const s of['a','b'])if(b[s]?.j===pid&&b[s].dispo)return b[s].dispo;return ''};
+const intSummary=n=>{const r=Object.entries(INTR).find(([k])=>norm(k)===norm(n));if(!r)return{acc:'',act:''};
   const acc=(r[1].find(([q])=>q===QA)?.[1][0][0]||'').replace(A35,'35+ PdV avec la mission');
   const act=(r[1].find(([q])=>/^Action|^Cible|^Champion|^Idole|^Artefact|^Présence|^Décompte|^Trophées/.test(q))||[''])[0];
   return{acc,act}};
-function enhanceInt(){dlg.querySelectorAll('select[id$="int"]').forEach(sel=>{if(sel.dataset.ipk)return;sel.dataset.ipk=1;sel.style.display='none';
-  const box=document.createElement('div');box.className='ipk';sel.after(box);
-  const draw=()=>{const opts=[...sel.options].filter(o=>o.value&&o.value!=='__autre');const s=sel.id[0];const A=pal($(s+'j')?.value);
-    if(!opts.length){box.innerHTML=`<p class="muted" style="font-size:14px;margin:4px 0">${A?'Pas d’intention dans le catalogue pour cette phase.':'Choisissez d’abord le commandant.'}</p>`;return}
-    const c=A?AL[A].c:'var(--lava)';
-    box.innerHTML=opts.map(o=>{const on=sel.value===o.value;const sm=intSummary(o.value);
-      return `<button type="button" class="icard${on?' on':''}" style="--c:${c}" data-v="${esc(o.value)}"><span class="ick">${on?'✓':''}</span><b>${esc(o.value)}</b>${sm.act?`<small class="ia">⚡ ${esc(sm.act)}</small>`:''}${sm.acc?`<small>🎯 Accomplie : ${esc(sm.acc)}</small>`:''}</button>`}).join('')
-      +`<button type="button" class="iother${sel.value==='__autre'?' on':''}" data-v="__autre">Autre intention…</button>`;
-    box.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{sel.value=b.dataset.v;sel.dispatchEvent(new Event('change'));draw()})};
-  new MutationObserver(draw).observe(sel,{childList:true});sel.addEventListener('change',draw);draw()})}
+function briefHtml(al,ph,mine,opp){const rows=CHART[ph]?.[al];if(!rows)return '<p class="muted" style="font-size:13px">Briefing de cette phase pas encore dans l’appli : choisissez l’intention indiquée sur votre carte.</p>';
+  return `<div class="brief">`+rows.map(([m,br])=>{const rowOn=m.includes(mine);return br.map(([o,int],i)=>{const on=rowOn&&o.includes(opp);
+    return `<div class="brow${on?' on':''}${rowOn?' mine':''}"><span class="bm">${i===0?m.map(k=>dIcon(k,22)).join('<i>ou</i>'):''}</span><span class="bo">${o.map(k=>dIcon(k,20)).join('')}</span><b>${esc(int)}</b></div>`}).join('')}).join('')+`</div>`}
+function enhanceInt(){const sels=[...dlg.querySelectorAll('select[id$="int"]')];const redraw=[];
+  sels.forEach(sel=>{if(sel.dataset.ipk)return;sel.dataset.ipk=1;sel.style.display='none';const s=sel.id[0],o=s==='a'?'b':'a';
+    const hid=document.createElement('input');hid.type='hidden';hid.name=s+'dispo';hid.id=s+'dispo';hid.value=sel.dataset.dispo||'';
+    const box=document.createElement('div');box.className='ipk';sel.after(hid,box);let auto=false;
+    const draw=()=>{const pid=$(s+'j')?.value;const A=pal(pid);const ph=+($('ph')||$('lp'))?.value||active();
+      if(pid&&!hid.value&&!hid.dataset.touched)hid.value=lastDispo(pid);
+      const opp=$(o+'dispo')?.value||'';const forced=A?intentionFor(A,ph,hid.value,opp):'';
+      if(forced&&sel.value!==forced&&!sel.dataset.manual&&[...sel.options].some(x=>x.value===forced)){auto=true;sel.value=forced;sel.dispatchEvent(new Event('change'));auto=false}
+      const opts=[...sel.options].filter(x=>x.value&&x.value!=='__autre');const c=A?AL[A].c:'var(--lava)';
+      const chips=`<div class="dlab">Disposition des forces de ${esc(pname(pid)||'ce joueur')}</div><div class="dchips">${DISPO.map(([k,n])=>`<button type="button" class="dchip${hid.value===k?' on':''}" data-d="${k}" title="${n}">${dIcon(k)}<span>${n}</span></button>`).join('')}</div>`;
+      const hint=!A?'':!CHART[ph]?.[A]?'':!hid.value?'Choisissez la disposition des deux joueurs : l’intention se déduit du briefing.':!opp?'En attente de la disposition de l’adversaire.':forced?`Briefing : ${dName(hid.value)} contre ${dName(opp)} → <b>${esc(forced)}</b>`:'';
+      box.innerHTML=chips+(hint?`<p class="dhint">${hint}</p>`:'')+(A?`<details class="intd"><summary>Rappel du briefing des ${esc(AL[A].n)} · phase ${ph}</summary>${briefHtml(A,ph,hid.value,opp)}</details>`:'')
+        +(!opts.length?`<p class="muted" style="font-size:14px;margin:4px 0">${A?'Pas d’intention dans le catalogue pour cette phase.':'Choisissez d’abord le commandant.'}</p>`:
+        opts.map(x=>{const on=sel.value===x.value,sm=intSummary(x.value),imp=forced===x.value;
+          return `<div class="icard${on?' on':''}${forced&&!imp&&!on?' dim':''}" style="--c:${c}"><button type="button" class="icsel" data-v="${esc(x.value)}"><span class="ick">${on?'✓':''}</span><b>${esc(x.value)}</b>${imp?'<small class="imp">Imposée par les dispositions</small>':''}${sm.act?`<small class="ia">⚡ ${esc(sm.act)}</small>`:''}${sm.acc?`<small>🎯 Accomplie : ${esc(sm.acc)}</small>`:''}</button>
+          ${intRules(x.value)?`<details class="icmis"><summary>Voir les missions</summary>${intRules(x.value)}</details>`:''}</div>`}).join('')
+        +`<button type="button" class="iother${sel.value==='__autre'?' on':''}" data-v="__autre">Autre intention…</button>`);
+      box.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{hid.value=b.dataset.d;hid.dataset.touched=1;delete sel.dataset.manual;redraw.forEach(f=>f())});
+      box.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{sel.value=b.dataset.v;if(forced&&b.dataset.v!==forced)sel.dataset.manual=1;else delete sel.dataset.manual;sel.dispatchEvent(new Event('change'));draw()})};
+    redraw.push(draw);
+    new MutationObserver(()=>{if(!auto)draw()}).observe(sel,{childList:true});sel.addEventListener('change',()=>{if(!auto)draw()});
+    $(s+'j')?.addEventListener('change',()=>{hid.value='';delete hid.dataset.touched;delete sel.dataset.manual;redraw.forEach(f=>f())});
+    ($('ph')||$('lp'))?.addEventListener('change',()=>redraw.forEach(f=>f()))});
+  redraw.forEach(f=>f())}
 /* ---------- règles des intentions (résumés des cartes, phase 1) ---------- */
 const QT='Tout round · fin de votre tour',Q2='Dès le round 2 · fin de votre phase de Commandement (fin de votre tour au round 5)',QF='Fin de la bataille',QA='Intention accomplie (1 carte) si…',QR='Tout round · fin du round de bataille';
 const A35='35 PdV ou plus marqués avec cette mission principale';
@@ -577,7 +618,7 @@ function intOpts(pid,ph,sel){const A=pal(pid);const T=INT[ph]||INT[1];const l=A?
   return `<option value="">${A?'— intention —':'— choisir d’abord le commandant —'}</option>`+(sel&&!l.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+(A?`<optgroup label="${AL[A].n}">${l.map(x=>`<option ${x===sel?'selected':''}>${esc(x)}</option>`).join('')}</optgroup>`:'')+`<option value="__autre">Autre…</option>`}
 function sideBox(s,d,ph){return `<div class="box"><h3>Joueur ${s.toUpperCase()}</h3>
   <div class="f"><label for="${s}j">Commandant</label><select id="${s}j" name="${s}j" required>${pOpts(d?.j)}</select></div>
-  <div class="two"><div class="f"><label for="${s}int">Intention</label><select id="${s}int" name="${s}int">${intOpts(d?.j,ph,d?.int)}</select><input name="${s}intx" id="${s}intx" placeholder="Intention (texte libre)" style="display:none"></div>
+  <div class="two"><div class="f"><label for="${s}int">Intention</label><select id="${s}int" name="${s}int" data-dispo="${esc(d?.dispo||'')}">${intOpts(d?.j,ph,d?.int)}</select><input name="${s}intx" id="${s}intx" placeholder="Intention (texte libre)" style="display:none"></div>
   <div class="f"><label for="${s}pdv">Points de victoire</label><input id="${s}pdv" name="${s}pdv" type="number" inputmode="numeric" min="0" value="${esc(d?.pdv??'')}"></div></div>
   <details class="intd" id="${s}intd" style="display:${intRules(d?.int)?'block':'none'}"><summary>Règles de l’intention</summary><div id="${s}intr">${intRules(d?.int)}</div></details>
   <div class="f"><label for="${s}ia">Cartes Intention accomplie gagnées</label><select id="${s}ia" name="${s}ia">${[0,1,2,3].map(k=>`<option value="${k}" ${iaOf(d)===k?'selected':''}>${k===0?'Aucune (intention ratée)':k+' carte'+(k>1?'s':'')}</option>`).join('')}</select><small class="muted" id="${s}iam"></small></div></div>`}
@@ -587,7 +628,7 @@ function battleForm(b,match,pre){
   let docId=b.id||null;
   const rwState={a:{t:undefined,v:sideRw(b,'a'),dr:[...(b.a?.tirages||[])],mx:b.a?.tiragesMax||0},b:{t:undefined,v:sideRw(b,'b'),dr:[...(b.b?.tirages||[])],mx:b.b?.tiragesMax||0}};
   const collect=fd=>{
-    const side=s=>{let i=fd.get(s+'int');if(i==='__autre')i=(fd.get(s+'intx')||'').trim();const p=fd.get(s+'pdv');const ia=+fd.get(s+'ia')||0;return{j:fd.get(s+'j'),int:i||'',ia,ok:ia>0,pdv:p===''?null:+p}};
+    const side=s=>{let i=fd.get(s+'int');if(i==='__autre')i=(fd.get(s+'intx')||'').trim();const p=fd.get(s+'pdv');const ia=+fd.get(s+'ia')||0;return{j:fd.get(s+'j'),int:i||'',dispo:fd.get(s+'dispo')||'',ia,ok:ia>0,pdv:p===''?null:+p}};
     const A=side('a'),B=side('b');A.rw=rwVal(fd,'arw');B.rw=rwVal(fd,'brw');
     A.tirages=rwState.a.dr;B.tirages=rwState.b.dr;A.tiragesMax=rwState.a.mx;B.tiragesMax=rwState.b.mx;
     if(!A.j||!B.j)return 'Choisissez les deux commandants.';if(A.j===B.j)return 'Un joueur ne peut pas s’affronter lui-même.';
@@ -618,6 +659,7 @@ function battleForm(b,match,pre){
   const maxDr=s=>rwState[s].mx||baseDr(s);
   const locked=()=>rwState.a.dr.length>0||rwState.b.dr.length>0;
   const lockFields=()=>{if(!locked())return;
+    dlg.querySelectorAll('.dchips').forEach(x=>x.classList.add('lk'));
     ['ph','aj','bj','apdv','bpdv','vi','aia','bia'].forEach(id=>{const el=$(id);el.classList.add('lk');el.tabIndex=-1;if(el.tagName==='INPUT')el.readOnly=true});
   };
   const renderRw=()=>{for(const s of['a','b']){const cur=$(s+'rw');if(cur&&rwState[s].t){rwState[s].v=cur.value==='__autre'?($(s+'rwx').value||''):cur.value}}
