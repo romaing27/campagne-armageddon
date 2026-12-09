@@ -165,6 +165,8 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .rlist .chk{min-height:40px;font-weight:500}
 .pickc{display:block;width:100%;text-align:left;background:none;border:0;padding:0;margin:0 0 6px;cursor:pointer;color:inherit;font:inherit}.pickc .rw{border:1.5px dashed var(--line)}.pickc.on .rw{border:2px solid var(--opp)}
 .lk{pointer-events:none;opacity:.55}
+.intd{margin:2px 0 10px;font-size:14px}.intd summary{cursor:pointer;color:var(--lava);font-weight:600;min-height:32px}.intd.live{margin:0;padding:4px 14px 8px}
+.intr .iq{margin:8px 0 2px;font-weight:700;font-size:13px;color:var(--mute)}.intr .il{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid var(--line)}.intr .il b{white-space:nowrap}
 .scoreT{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}.scoreT div{border-top:4px solid var(--c);background:light-dark(#ebe6dd,#2a2622);padding:6px 8px;border-radius:3px;font-size:14px;display:flex;flex-direction:column}.scoreT b{color:var(--c)}.lockmsg{margin:0 0 8px;padding:8px 10px;border-radius:4px;background:light-dark(#fde7d9,#3a2418);font-size:14px;font-weight:600}
 .side small+small{margin-top:2px}
 </style>
@@ -448,9 +450,10 @@ function liveSide(g,s,r){const d=g[s]||{};const A=pal(d.j);const t=tot(g,s);cons
   const chips=f=>`<div class="chips">${[2,3,4,5,10].map(v=>`<button type="button" class="chip" data-act="inc" data-s="${s}" data-f="${f}" data-v="${v}">+${v}</button>`).join('')}</div>`;
   return `<article class="pcard" style="--c:${A?AL[A].c:'var(--ink)'}"><header><div><h3>${esc(pname(d.j))}</h3><span class="muted">${A?AL[A].n:''}${pj(d.j)?.faction?' · '+esc(pj(d.j).faction):''}</span></div><span class="pdvT">${t.pdv} PdV</span></header>
   <div class="row"><b style="font:700 17px 'Barlow Condensed'">Points de commandement</b><div class="step"><button type="button" aria-label="Retirer 1 PC" data-act="inc" data-s="${s}" data-f="cp" data-v="-1">−</button><b>${+g.sc?.[s]?.cp||0}</b><button type="button" aria-label="Ajouter 1 PC" data-act="inc" data-s="${s}" data-f="cp" data-v="1">+</button></div></div>
-  <div class="sect"><span>Intention · ${esc(d.int||'non choisie')}</span><span>${t.p} PdV</span></div>${stp('p','PdV ce round')}${chips('p')}
+  <div class="sect"><span>Intention · ${esc(d.int||'non choisie')}</span><span>${t.p} PdV</span></div>${intRules(d.int)?`<details class="intd live" data-k="${s}" ${openIntr.has(s)?'open':''}><summary>Règles de l’intention</summary>${intRules(d.int)}</details>`:''}${stp('p','PdV ce round')}${chips('p')}
   <div class="sect"><span>Missions secondaires</span><span>${t.s} PdV</span></div>${stp('s','PdV ce round')}${chips('s')}</article>`}
-let wq=Promise.resolve();
+let wq=Promise.resolve();const openIntr=new Set();
+document.addEventListener('toggle',e=>{const d=e.target;if(d.matches?.('details.intd.live'))d.open?openIntr.add(d.dataset.k):openIntr.delete(d.dataset.k)},true);
 function liveWrite(patch){const id=cur;db.collection('parties').doc(id).update(patch).catch(e=>{const z=$('sync');if(z)z.textContent='Dernière modification non enregistrée ('+(e?.code||'erreur')+').'})}
 function inc(s,f,v){const g=S.p.find(x=>x.id===cur);if(!g)return;const k='r'+(+g.round||1);
   if(f==='cp'){const now=Math.max(0,(+g.sc?.[s]?.cp||0)+v);const sc=structuredClone(g.sc||{});sc[s]={...(sc[s]||{}),cp:now};S.p=S.p.map(x=>x.id===cur?{...x,sc}:x);renderLive();liveWrite({sc:{[s]:{cp:now}}});return}
@@ -495,13 +498,27 @@ dlg.addEventListener('submit',async e=>{e.preventDefault();if(!onSave)return;con
   catch(x){$('err').textContent=x?.code==='quota_exceeded'?'Base pleine : supprimez des entrées.':'Enregistrement impossible ('+(x?.code||'erreur')+'). Vérifiez le code du groupe et la connexion.';btn.disabled=false}});
 function armDelete(fn){const d=$('del');if(!d)return;d.addEventListener('click',async()=>{if(d.dataset.arm){await fn();close()}else{d.dataset.arm=1;d.textContent='Confirmer la suppression'}})}
 
-function intOpts(pid,ph,sel){const A=pal(pid);const T=INT[ph]||INT[1];const ord=A?[A,...AK.filter(k=>k!==A)]:AK;
-  const known=Object.values(T).flat();
-  return '<option value="">— intention —</option>'+(sel&&!known.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+ord.map(k=>`<optgroup label="${AL[k].n}${k===A?' (son alliance)':''}">${(T[k]||[]).map(x=>`<option ${x===sel?'selected':''}>${esc(x)}</option>`).join('')}</optgroup>`).join('')+`<option value="__autre">Autre…</option>`}
+/* ---------- règles des intentions (résumés des cartes, phase 1) ---------- */
+const QT='Tout round · fin de votre tour',Q2='Dès le round 2 · fin de votre phase de Commandement (fin de votre tour au round 5)',QF='Fin de la bataille';
+const INTR={
+ 'Sécuriser le périmètre':[[Q2,[['Contrôler au moins 2 objectifs (hors objectif domiciliaire)','5']]],['Fin de votre tour',[['L’adversaire ne contrôle aucun objectif dans votre territoire','5'],['Aucune unité ennemie (hors ébranlées et Aérodynes) dans votre zone de déploiement','3']]]],
+ 'Assaut orbital':[[QT,[['Une ou plusieurs unités amies arrivées ce tour (mouvement d’arrivée) placées à portée d’un objectif (hors domiciliaire)','3']]],[Q2,[['Contrôler votre objectif domiciliaire','3'],['Contrôler 1+ objectifs dans votre territoire (hors domiciliaire)','5'],['Contrôler 1+ autres objectifs','7']]]],
+ 'Bastion vital':[[QT,[['Contrôler 1+ objectifs que l’adversaire contrôlait au début de votre tour','5'],['Contrôler l’objectif domiciliaire adverse','10']]],[Q2,[['Par objectif contrôlé dans le territoire adverse','5']]]],
+ 'Repousser l\'ennemi':[[QT,[['Contrôler 1+ objectifs que l’adversaire contrôlait au début de votre tour','5'],['1+ unités amies (hors ébranlées et Aérodynes) entièrement dans la zone de déploiement adverse','5']]],[Q2,[['Par objectif contrôlé','2'],['En plus, par objectif contrôlé dans le territoire adverse','+3']]]],
+ 'Retranchement':[[QT,[['1+ unités ennemies détruites ce tour','3']]],[Q2,[['Contrôler 1+ objectifs dans le territoire adverse','5'],['Par objectif contrôlé dans votre territoire','3']]],[QF,[['Contrôler votre objectif domiciliaire','10']]]],
+ 'Repérer et dépouiller':[['Action « Dépouiller »',[['Phase de Tir, jusqu’à 2 fois par tour : une unité à portée d’un objectif sans marqueur d’opération à vous (un objectif différent par unité). Immédiat : l’objectif est dépouillé, un marqueur d’opération va sur l’objectif et un sur l’unité (retiré si l’unité est détruite).','']]],[Q2,[['Contrôler 1+ objectifs (hors domiciliaire)','5']]],[QF,[['Par objectif dépouillé','7'],['Par marqueur d’opération sur une unité amie','3']]]],
+ 'Établir le contact':[['Action « Contacter l’agent »',[['Phase de Tir, une fois par tour : une unité à portée d’un objectif central. Annoncez « réduire au silence » (accompli à la fin de votre tour) ou « évacuer » (accompli à la fin du tour adverse). Une seule réussite par bataille.','']]],[Q2,[['Par objectif contrôlé','4']]],[QF,[['Agent réduit au silence','8'],['Agent évacué','15']]]],
+ 'Repérage d\'avant-garde':[['Action « Scanner la cible »',[['Phase de Tir, 2 fois par tour, accomplie à la fin du tour : scannez une unité ennemie ou un objectif à 12" ou moins et visible, sans marqueur d’opération à vous ; placez-y un marqueur.','']]],[QT,[['1+ unités ennemies scannées ce tour','5']]],[Q2,[['Contrôler 1+ objectifs','5']]],[QF,[['Par objectif scanné (hors domiciliaire)','4']]]],
+ 'Infiltration clandestine':[['Action « Exfiltration »',[['Phase de Tir, une fois par tour, accomplie à la fin du tour : une unité (pas un Transport, sans mouvement d’arrivée ce tour) entièrement à 6" ou moins du bord adverse est retirée du champ de bataille.','']]],[QT,[['1+ unités ennemies ayant commencé le tour dans le territoire adverse détruites ce tour','5'],['Contrôler 1+ objectifs dans le territoire adverse','5']]],[Q2,[['Contrôler plus d’objectifs que l’adversaire','5']]],[QF,[['1+ unités amies exfiltrées','10']]]]};
+const intRules=n=>{const r=Object.entries(INTR).find(([k])=>norm(k)===norm(n));if(!r)return '';
+  return `<div class="intr">${r[1].map(([q,l])=>`<div class="iq">${esc(q)}</div>${l.map(([t,v])=>`<div class="il"><span>${esc(t)}</span>${v?`<b>${esc(v)} PdV</b>`:''}</div>`).join('')}`).join('')}</div>`};
+function intOpts(pid,ph,sel){const A=pal(pid);const T=INT[ph]||INT[1];const l=A?(T[A]||[]):[];
+  return `<option value="">${A?'— intention —':'— choisir d’abord le commandant —'}</option>`+(sel&&!l.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+(A?`<optgroup label="${AL[A].n}">${l.map(x=>`<option ${x===sel?'selected':''}>${esc(x)}</option>`).join('')}</optgroup>`:'')+`<option value="__autre">Autre…</option>`}
 function sideBox(s,d,ph){return `<div class="box"><h3>Joueur ${s.toUpperCase()}</h3>
   <div class="f"><label for="${s}j">Commandant</label><select id="${s}j" name="${s}j" required>${pOpts(d?.j)}</select></div>
   <div class="two"><div class="f"><label for="${s}int">Intention</label><select id="${s}int" name="${s}int">${intOpts(d?.j,ph,d?.int)}</select><input name="${s}intx" id="${s}intx" placeholder="Intention (texte libre)" style="display:none"></div>
   <div class="f"><label for="${s}pdv">Points de victoire</label><input id="${s}pdv" name="${s}pdv" type="number" inputmode="numeric" min="0" value="${esc(d?.pdv??'')}"></div></div>
+  <details class="intd" id="${s}intd" style="display:${intRules(d?.int)?'block':'none'}"><summary>Règles de l’intention</summary><div id="${s}intr">${intRules(d?.int)}</div></details>
   <div class="f"><label for="${s}ia">Cartes Intention accomplie gagnées</label><select id="${s}ia" name="${s}ia">${[0,1,2,3].map(k=>`<option value="${k}" ${iaOf(d)===k?'selected':''}>${k===0?'Aucune (intention ratée)':k+' carte'+(k>1?'s':'')}</option>`).join('')}</select><small class="muted" id="${s}iam"></small></div></div>`}
 
 function battleForm(b,match,pre){
@@ -528,9 +545,9 @@ function battleForm(b,match,pre){
   async fd=>{const doc=collect(fd);if(typeof doc==='string')return doc;const ref=await persist(doc);
     if(pre?.partie){await db.collection('parties').doc(pre.partie).update({statut:'terminee',bataille:ref.id});cur=null;try{localStorage.removeItem('armaLive')}catch(e){}go('batailles')}});
   const wire=()=>{for(const s of['a','b']){const sel=$(s+'j'),it=$(s+'int'),x=$(s+'intx');
-    const sync=()=>{x.style.display=it.value==='__autre'?'block':'none'};
+    const sync=()=>{x.style.display=it.value==='__autre'?'block':'none';const r=intRules(it.value);$(s+'intr').innerHTML=r;$(s+'intd').style.display=r?'block':'none'};
     sel.onchange=()=>{it.innerHTML=intOpts(sel.value,+$('ph').value,'');sync()};it.onchange=sync;sync()}
-    $('ph').onchange=()=>{for(const s of['a','b'])$(s+'int').innerHTML=intOpts($(s+'j').value,+$('ph').value,'')}};
+    $('ph').onchange=()=>{for(const s of['a','b']){$(s+'int').innerHTML=intOpts($(s+'j').value,+$('ph').value,'');$(s+'int').dispatchEvent(new Event('change'))}}};
   wire();
   const curV=()=>{const v=$('vi').value;if(v)return v;const a=$('apdv').value,c=$('bpdv').value;if(a===''||c==='')return '';return +a>+c?'a':+c>+a?'b':'nul'};
   const typeFor=s=>{const v=curV(),ph=+$('ph').value;if(!v)return null;if(v===s)return 'honneur';return ph>=3?null:'talent'};
