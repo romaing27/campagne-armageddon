@@ -164,6 +164,7 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .catg{background:var(--card);border:1.5px solid var(--line);border-radius:4px;padding:10px 14px;margin-bottom:8px}.catg summary{font:700 19px "Barlow Condensed";cursor:pointer;min-height:32px}
 .rlist .chk{min-height:40px;font-weight:500}
 .pickc{display:block;width:100%;text-align:left;background:none;border:0;padding:0;margin:0 0 6px;cursor:pointer;color:inherit;font:inherit}.pickc .rw{border:1.5px dashed var(--line)}.pickc.on .rw{border:2px solid var(--opp)}
+.lk{pointer-events:none;opacity:.55}.lockmsg{margin:0 0 8px;padding:8px 10px;border-radius:4px;background:light-dark(#fde7d9,#3a2418);font-size:14px;font-weight:600}
 .side small+small{margin-top:2px}
 </style>
 <section class="view" id="v-joueurs">
@@ -495,24 +496,26 @@ function sideBox(s,d,ph){return `<div class="box"><h3>Joueur ${s.toUpperCase()}<
 
 function battleForm(b,match,pre){
   const isNew=!b;b=b||pre||{phase:active(),date:today(),a:{j:match?.a},b:{j:match?.b},v:''};
+  let docId=b.id||null;
+  const rwState={a:{t:undefined,v:sideRw(b,'a'),dr:[...(b.a?.tirages||[])],mx:b.a?.tiragesMax||0},b:{t:undefined,v:sideRw(b,'b'),dr:[...(b.b?.tirages||[])],mx:b.b?.tiragesMax||0}};
+  const collect=fd=>{
+    const side=s=>{let i=fd.get(s+'int');if(i==='__autre')i=(fd.get(s+'intx')||'').trim();const p=fd.get(s+'pdv');return{j:fd.get(s+'j'),int:i||'',ok:!!fd.get(s+'ok'),pdv:p===''?null:+p}};
+    const A=side('a'),B=side('b');A.rw=rwVal(fd,'arw');B.rw=rwVal(fd,'brw');
+    A.tirages=rwState.a.dr;B.tirages=rwState.b.dr;A.tiragesMax=rwState.a.mx;B.tiragesMax=rwState.b.mx;
+    if(!A.j||!B.j)return 'Choisissez les deux commandants.';if(A.j===B.j)return 'Un joueur ne peut pas s’affronter lui-même.';
+    let v=fd.get('v');if(!v){if(A.pdv==null||B.pdv==null)return 'Indiquez le résultat ou les points de victoire des deux joueurs.';v=A.pdv>B.pdv?'a':B.pdv>A.pdv?'b':'nul'}
+    return{phase:+fd.get('phase'),date:fd.get('date')||today(),titre:(fd.get('titre')||'').trim(),a:A,b:B,v,hon:'',tal:'',recit:(fd.get('recit')||'').trim(),t:b.t||Date.now(),match:b.match||match?.id||''}};
+  const persist=async doc=>{const ref=docId?db.collection('batailles').doc(docId):db.collection('batailles').doc();docId=ref.id;await ref.set(doc);
+    if(match)await db.collection('matchs').doc(match.id).update({statut:'joue',bataille:ref.id});return ref};
   open(`<h2>${isNew?'Rapport de bataille':'Modifier la bataille'}</h2>
   <div class="two"><div class="f"><label for="ph">Phase</label><select id="ph" name="phase">${phOpts(b.phase)}</select></div><div class="f"><label for="dt">Date</label><input id="dt" type="date" name="date" value="${esc(b.date)}"></div></div>
   <div class="f"><label for="ti">Titre (facultatif)</label><input id="ti" name="titre" value="${esc(b.titre||'')}" placeholder="ex. L'embuscade du fleuve Erebus"></div>
   ${sideBox('a',b.a,b.phase)}${sideBox('b',b.b,b.phase)}
   <div class="f"><label for="vi">Résultat</label><select id="vi" name="v"><option value="">Selon les points de victoire</option><option value="a" ${b.v==='a'?'selected':''}>Victoire du joueur A</option><option value="b" ${b.v==='b'?'selected':''}>Victoire du joueur B</option><option value="nul" ${b.v==='nul'?'selected':''}>Égalité</option></select></div>
-  <div class="box"><h3>Récompenses</h3><p class="muted" style="margin:0 0 6px;font-size:14px">Vainqueur : 1 honneur de la phase. Perdant, ou les deux en cas d’égalité : 1 talent. Intention accomplie : on pioche 2 cartes et on en garde 1.</p><div id="rwBox"></div></div>
+  <div class="box"><h3>Récompenses</h3><p class="muted" style="margin:0 0 6px;font-size:14px">Vainqueur : 1 honneur de la phase. Perdant, ou les deux en cas d’égalité : 1 talent. Intention accomplie : 2 tirages, une seule carte gardée.</p><div id="rwBox"></div></div>
   <div class="f"><label for="re">Récit de la bataille</label><textarea id="re" name="recit" placeholder="Ce qui s'est passé sur le champ de bataille…">${esc(b.recit||'')}</textarea></div>${foot(!isNew)}`,
-  async fd=>{
-    const side=s=>{let i=fd.get(s+'int');if(i==='__autre')i=(fd.get(s+'intx')||'').trim();const p=fd.get(s+'pdv');return{j:fd.get(s+'j'),int:i||'',ok:!!fd.get(s+'ok'),pdv:p===''?null:+p}};
-    const A=side('a'),B=side('b');A.rw=rwVal(fd,'arw');B.rw=rwVal(fd,'brw');A.tirages=rwState.a.t?rwState.a.dr:[];B.tirages=rwState.b.t?rwState.b.dr:[];
-    if(!A.j||!B.j)return 'Choisissez les deux commandants.';if(A.j===B.j)return 'Un joueur ne peut pas s’affronter lui-même.';
-    let v=fd.get('v');if(!v){if(A.pdv==null||B.pdv==null)return 'Indiquez le résultat ou les points de victoire des deux joueurs.';v=A.pdv>B.pdv?'a':B.pdv>A.pdv?'b':'nul'}
-    const doc={phase:+fd.get('phase'),date:fd.get('date')||today(),titre:(fd.get('titre')||'').trim(),a:A,b:B,v,hon:'',tal:'',recit:(fd.get('recit')||'').trim(),t:b.t||Date.now(),match:b.match||match?.id||''};
-    const ref=isNew?db.collection('batailles').doc():db.collection('batailles').doc(b.id);
-    await ref.set(doc);
-    if(match)await db.collection('matchs').doc(match.id).update({statut:'joue',bataille:ref.id});
-    if(pre?.partie){await db.collection('parties').doc(pre.partie).update({statut:'terminee',bataille:ref.id});cur=null;try{localStorage.removeItem('armaLive')}catch(e){}go('batailles')}
-  });
+  async fd=>{const doc=collect(fd);if(typeof doc==='string')return doc;const ref=await persist(doc);
+    if(pre?.partie){await db.collection('parties').doc(pre.partie).update({statut:'terminee',bataille:ref.id});cur=null;try{localStorage.removeItem('armaLive')}catch(e){}go('batailles')}});
   const wire=()=>{for(const s of['a','b']){const sel=$(s+'j'),it=$(s+'int'),x=$(s+'intx');
     const sync=()=>{x.style.display=it.value==='__autre'?'block':'none'};
     sel.onchange=()=>{it.innerHTML=intOpts(sel.value,+$('ph').value,'');sync()};it.onchange=sync;sync()}
@@ -521,32 +524,42 @@ function battleForm(b,match,pre){
   const curV=()=>{const v=$('vi').value;if(v)return v;const a=$('apdv').value,c=$('bpdv').value;if(a===''||c==='')return '';return +a>+c?'a':+c>+a?'b':'nul'};
   const typeFor=s=>{const v=curV(),ph=+$('ph').value;if(!v)return null;if(v===s)return 'honneur';return ph>=3?null:'talent'};
   const okOf=s=>dlg.querySelector(`input[name=${s}ok]`).checked;
-  const rwState={a:{t:undefined,v:sideRw(b,'a'),dr:[...(b.a?.tirages||[])]},b:{t:undefined,v:sideRw(b,'b'),dr:[...(b.b?.tirages||[])]}};
-  const maxDr=s=>okOf(s)?2:1;
+  const maxDr=s=>rwState[s].mx||(okOf(s)?2:1);
+  const locked=()=>rwState.a.dr.length>0||rwState.b.dr.length>0;
+  const lockFields=()=>{if(!locked())return;
+    ['ph','aj','bj','apdv','bpdv','vi'].forEach(id=>{const el=$(id);el.classList.add('lk');el.tabIndex=-1;if(el.tagName==='INPUT')el.readOnly=true});
+    dlg.querySelectorAll('input[name=aok],input[name=bok]').forEach(i=>{i.closest('label').classList.add('lk');i.tabIndex=-1})};
   const renderRw=()=>{for(const s of['a','b']){const cur=$(s+'rw');if(cur&&rwState[s].t){rwState[s].v=cur.value==='__autre'?($(s+'rwx').value||''):cur.value}}
-    $('rwBox').innerHTML=['a','b'].map(s=>{const t=typeFor(s);const nm=pname($(s+'j').value);const st=rwState[s];
-      if(t&&st.t&&st.t!==t){st.v='';st.dr=[]}st.t=t;
+    $('rwBox').innerHTML=(locked()?'<p class="lockmsg">🔒 Tirage effectué et enregistré : joueurs, résultat, PdV et intentions accomplies sont verrouillés.</p>':'')+['a','b'].map(s=>{const t=typeFor(s);const nm=pname($(s+'j').value);const st=rwState[s];
+      if(t&&st.t&&st.t!==t&&!st.dr.length)st.v='';st.t=t;
       if(!t)return `<div class="f"><b>${esc(nm)}</b><span class="muted" style="font-size:14px">${curV()?'Pas de carte à piocher.':'Indiquez le résultat ou les PdV.'}</span></div>`;
       const mx=maxDr(s),n=st.dr.length;
-      const picks=n?`<p style="margin:8px 0 4px;font-size:14px">Cartes piochées (${n}/${Math.max(mx,n)})${n>1?' : touchez celle à garder':''}</p>`+st.dr.map(c=>{const on=norm(c)===norm(st.v);
+      const sel=`<div style="${n?'display:none':''}">${rwSelect(s+'rw',s+'rw',t,st.v)}</div>`;
+      const picks=n?`<p style="margin:4px 0;font-size:14px">Cartes piochées (${n}/${mx})${n>1?' : touchez celle à garder':''}</p>`+st.dr.map(c=>{const on=norm(c)===norm(st.v);
         return `<button type="button" class="pickc${on?' on':''}" data-keep="${s}" data-n="${esc(c)}">${rwHtml(c,on?'✓ gardée':(n>1?'toucher pour garder':''))}</button>`}).join(''):'';
       const btn=n<mx?`<button type="button" class="btn${n?' main':''}" data-draw="${s}">🎲 ${n?'Tirer la 2e carte (intention accomplie)':'Tirer une carte'}</button>${!n&&mx===2?'<p class="muted" style="margin:4px 0 0;font-size:13px">Intention accomplie : 2 tirages possibles, une seule carte gardée.</p>':''}`
         :`<p class="muted" style="margin:6px 0 0;font-size:13px">Tirages utilisés : ${n}/${mx}.</p>`;
-      return `<div class="f"><label for="${s}rw">${esc(nm)} · ${t==='honneur'?'honneur de bataille':'talent de bataille'}</label>${rwSelect(s+'rw',s+'rw',t,st.v)}${picks}${btn}</div>`}).join('');
-    wireOther()};
-  const draw=s=>{const t=typeFor(s),ph=+$('ph').value,st=rwState[s];if(!t||st.dr.length>=maxDr(s))return;
-    const own=ownedRw(b.id,$(s+'j').value);st.dr.forEach(n=>own.add(norm(n)));
+      return `<div class="f"><label for="${s}rw">${esc(nm)} · ${t==='honneur'?'honneur de bataille':'talent de bataille'}</label>${sel}${picks}${btn}</div>`}).join('');
+    wireOther();lockFields()};
+  let busy=false;
+  const draw=async s=>{if(busy)return;const t=typeFor(s),ph=+$('ph').value,st=rwState[s];if(!t||st.dr.length>=maxDr(s))return;
+    const own=ownedRw(docId,$(s+'j').value);st.dr.forEach(n=>own.add(norm(n)));
     const pool=CAT.filter(c=>c.t===t&&(t!=='honneur'||c.ph===ph)&&!own.has(norm(c.nom)));
     if(!pool.length){alertIn(s,'Ce joueur a déjà toutes les cartes de cette pile.');return}
-    const c=shuffle(pool)[0];st.dr.push(c.nom);if(st.dr.length===1)$(s+'rw').value=c.nom;renderRw()};
-  const alertIn=(s,m)=>{const x=document.createElement('p');x.className='err';x.textContent=m;$(s+'rw').parentElement.append(x)};
+    const first=!st.dr.length;const c=shuffle(pool)[0];
+    if(first){st.mx=okOf(s)?2:1;$(s+'rw').value=c.nom}
+    st.dr.push(c.nom);renderRw();
+    const doc=collect(new FormData(dlg));
+    if(typeof doc==='string'){st.dr.pop();if(first)st.mx=0;renderRw();alertIn(s,doc);return}
+    busy=true;try{await persist(doc)}catch(x){alertIn(s,'Tirage non enregistré ('+(x?.code||'erreur')+').')}finally{busy=false}};
+  const alertIn=(s,m)=>{const x=document.createElement('p');x.className='err';x.textContent=m;$('rwBox').append(x)};
   $('rwBox').addEventListener('click',e=>{const t=e.target.closest('[data-draw]');if(t){draw(t.dataset.draw);return}
     const k=e.target.closest('[data-keep]');if(k){const s=k.dataset.keep;$(s+'rw').value=k.dataset.n;$(s+'rwx').style.display='none';renderRw()}});
-  ['vi','apdv','bpdv','ph','aj','bj'].forEach(id=>$(id).addEventListener('change',renderRw));
+  ['vi','ph','aj','bj'].forEach(id=>$(id).addEventListener('change',renderRw));
   ['apdv','bpdv'].forEach(id=>$(id).addEventListener('input',renderRw));
   dlg.querySelectorAll('input[name=aok],input[name=bok]').forEach(i=>i.addEventListener('change',renderRw));
   renderRw();
-  armDelete(async()=>{await db.collection('batailles').doc(b.id).delete();if(b.match)try{await db.collection('matchs').doc(b.match).update({statut:'prevu'})}catch(e){}});
+  armDelete(async()=>{await db.collection('batailles').doc(docId).delete();if(b.match)try{await db.collection('matchs').doc(b.match).update({statut:'prevu'})}catch(e){}});
 }
 
 const relList=p=>(p.reliques||'').split('\n').map(x=>x.trim()).filter(Boolean);
