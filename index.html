@@ -643,12 +643,11 @@ function playerForm(p){const isNew=!p;p=p||{};
   <div class="two"><div class="f"><label for="pf">Faction</label><select id="pf" name="faction">${facOpts(p.faction)}</select></div>
   <div class="f"><label for="pw">Seigneur de guerre</label><input id="pw" name="warlord" value="${esc(p.warlord||'')}"></div></div>
   <div class="f"><label for="pfo">Nom de la force / bande / compagnie</label><input id="pfo" name="force" value="${esc(p.force||'')}"></div>
-  <div class="f"><span style="font-weight:600;font-size:15px">Reliques</span><div class="rlist" id="rlist">${relChecks(p)}</div><label for="pr" class="muted" style="font-size:14px;font-weight:400">Autres reliques (une par ligne)</label><textarea id="pr" name="reliques" style="min-height:60px">${esc(relOther(p))}</textarea></div>
+  <div class="f"><span style="font-weight:600;font-size:15px">Reliques</span><span class="muted" style="font-size:14px">${relList(p).length?esc(relList(p).join(', ')):'Aucune pour l’instant'}. Les reliques se gagnent par tirage en fin de phase, avec le bouton 🎲 sur la fiche du joueur.</span></div>
   <div class="f"><label for="pno">Notes de lore</label><textarea id="pno" name="notes">${esc(p.notes||'')}</textarea></div>${foot(!isNew)}`,
   async fd=>{const nom=(fd.get('nom')||'').trim();if(!nom)return 'Le nom est obligatoire.';
-    const d={nom,alliance:fd.get('alliance'),faction:(fd.get('faction')||'').trim(),warlord:(fd.get('warlord')||'').trim(),force:(fd.get('force')||'').trim(),reliques:[...fd.getAll('rel'),...(fd.get('reliques')||'').split('\n').map(x=>x.trim()).filter(Boolean)].join('\n'),notes:fd.get('notes')||''};
-    await (isNew?db.collection('joueurs').doc():db.collection('joueurs').doc(p.id)).set(d)});
-  $('pa').addEventListener('change',()=>{const keep=[...dlg.querySelectorAll('input[name=rel]:checked')].map(i=>i.value).join('\n');$('rlist').innerHTML=relChecks({reliques:keep},$('pa').value)});
+    const d={nom,alliance:fd.get('alliance'),faction:(fd.get('faction')||'').trim(),warlord:(fd.get('warlord')||'').trim(),force:(fd.get('force')||'').trim(),reliques:p.reliques||'',notes:fd.get('notes')||''};
+    await (isNew?db.collection('joueurs').doc().set(d):db.collection('joueurs').doc(p.id).update(d))});
   armDelete(()=>db.collection('joueurs').doc(p.id).delete());
 }
 
