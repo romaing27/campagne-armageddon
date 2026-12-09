@@ -164,7 +164,8 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .catg{background:var(--card);border:1.5px solid var(--line);border-radius:4px;padding:10px 14px;margin-bottom:8px}.catg summary{font:700 19px "Barlow Condensed";cursor:pointer;min-height:32px}
 .rlist .chk{min-height:40px;font-weight:500}
 .pickc{display:block;width:100%;text-align:left;background:none;border:0;padding:0;margin:0 0 6px;cursor:pointer;color:inherit;font:inherit}.pickc .rw{border:1.5px dashed var(--line)}.pickc.on .rw{border:2px solid var(--opp)}
-.lk{pointer-events:none;opacity:.55}.lockmsg{margin:0 0 8px;padding:8px 10px;border-radius:4px;background:light-dark(#fde7d9,#3a2418);font-size:14px;font-weight:600}
+.lk{pointer-events:none;opacity:.55}
+.scoreT{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}.scoreT div{border-top:4px solid var(--c);background:light-dark(#ebe6dd,#2a2622);padding:6px 8px;border-radius:3px;font-size:14px;display:flex;flex-direction:column}.scoreT b{color:var(--c)}.lockmsg{margin:0 0 8px;padding:8px 10px;border-radius:4px;background:light-dark(#fde7d9,#3a2418);font-size:14px;font-weight:600}
 .side small+small{margin-top:2px}
 </style>
 <section class="view" id="v-joueurs">
@@ -184,7 +185,7 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 </style>
 <section class="view" id="v-phases">
   <div class="secH" style="margin-top:0"><h2>Phases de la campagne</h2></div>
-  <p class="muted" style="margin-top:0">Le score indicatif = victoires + intentions accomplies dans la phase. Le MJ fixe ensuite le contrôle du lieu et les points narratifs.</p>
+  <p class="muted" style="margin-top:0">Règles Dominatus : le lieu revient à l’alliance qui a le plus d’honneurs de la phase, l’ascendant à celle qui a le plus de cartes Intention accomplie. Chacun rapporte 1 point narratif (le lieu en vaut 2 en phase 3).</p>
   <div class="phases" id="phases"></div>
   <div class="secH"><h2>Espace MJ</h2></div>
   <div class="liveNav" style="justify-content:flex-start"><button class="btn" data-mj="export">Exporter une sauvegarde</button><button class="btn" data-mj="reset">Remettre à zéro</button><button class="btn" data-mj="code">Changer de code</button></div>
@@ -295,9 +296,9 @@ function stats(){
     for(const s of ['a','b']){
       const side=b[s];if(!side)continue;const P=pl[side.j];const A=pal(side.j);
       const res=b.v==='nul'?'n':(b.v===s?'v':'d');
-      if(P){P.p++;P[res]++;if(side.ok)P.int++;
+      if(P){P.p++;P[res]++;P.int+=iaOf(side);
         const opp=b[s==='a'?'b':'a'];const ctx='phase '+b.phase+' · contre '+pname(opp?.j);const r=sideRw(b,s);if(r){const c=catFind(r);(c?c.t==='honneur':res==='v')?P.hon.push([r,ctx]):P.tal.push([r,ctx])}}
-      if(A){al.add(A);if(res==='v'){st[A].v++;if(cur)st[A].pv++;}if(side.ok){st[A].int++;if(cur)st[A].pi++;}}
+      if(A){al.add(A);if(res==='v'){st[A].v++;if(cur)st[A].pv++;}{const k=iaOf(side);st[A].int+=k;if(cur)st[A].pi+=k;}}
     }
     al.forEach(A=>{st[A].bat++;if(cur)st[A].pb++;});
   }
@@ -354,7 +355,7 @@ const sorted=()=>[...S.b].sort((x,y)=>(y.date||'').localeCompare(x.date||'')||(y
 function rep(b){
   const side=s=>{const d=b[s];if(!d)return '';const A=pal(d.j);const w=b.v===s;
     return `<div class="side ${w?'win':''}" style="--c:${A?AL[A].c:'var(--ink)'}"><span class="pdv">${esc(d.pdv??'–')}</span><b>${esc(pname(d.j))}</b> ${A?`<span class="tag" style="--c:${AL[A].c}">${AL[A].n}</span>`:''}
-    <small>${esc(d.int||'Intention ?')} · <span class="${d.ok?'ok':'ko'}">${d.ok?'accomplie':'non accomplie'}</span></small>${sideRw(b,s)?`<small>🎖 ${esc(sideRw(b,s))}</small>`:''}</div>`};
+    <small>${esc(d.int||'Intention ?')} · <span class="${iaOf(d)?'ok':'ko'}">${iaOf(d)?'accomplie'+(iaOf(d)>1?' ('+iaOf(d)+' cartes)':''):'non accomplie'}</span></small>${sideRw(b,s)?`<small>🎖 ${esc(sideRw(b,s))}</small>`:''}</div>`};
   const res=b.v==='nul'?'Égalité':(b[b.v]?'Victoire de '+pname(b[b.v].j):'');
   return `<article class="rep"><h3>${esc(b.titre||res)}</h3><div class="sides">${side('a')}${side('b')}</div>
   ${b.recit?`<p class="recit">${esc(b.recit)}</p>`:''}
@@ -379,26 +380,35 @@ function renderPlayers(){
     ${s.hon.length?`<h4>Honneurs de bataille</h4>${s.hon.map(([n,c])=>rwHtml(n,c)).join('')}`:''}
     ${s.tal.length?`<h4>Talents de bataille</h4>${s.tal.map(([n,c])=>rwHtml(n,c)).join('')}`:''}
     ${rel.length?`<h4>Reliques</h4>${rel.map(n=>rwHtml(n)).join('')}`:''}
+    ${phases().filter(x=>x.n<3&&relicDraws(p,x.n)>0&&!p.relTir?.[x.n]?.keep).map(x=>`<button class="btn main" style="margin-top:10px" data-act="relics" data-id="${esc(p.id)}" data-n="${x.n}">🎲 Reliques de la phase ${x.n} (${p.relTir?.[x.n]?.max||relicDraws(p,x.n)} tirage${(p.relTir?.[x.n]?.max||relicDraws(p,x.n))>1?'s':''})</button>`).join('')}
     ${p.notes?`<p class="recit">${esc(p.notes)}</p>`:''}
     <div class="meta"><span></span><button class="linkb" data-act="editPlayer" data-id="${esc(p.id)}">Modifier</button></div></article>`}).join('')||'<p class="muted">Aucun joueur.</p>';
   renderCatalogue();
 }
 
-const bar=()=>({hon:1,int:1,ctrl:2,...(S.cfg?.bareme||{})});
-function phaseScore(n,B=bar()){
-  const P={};AK.forEach(k=>P[k]={v:0,i:0,b:0,s:0});
-  for(const b of S.b){if(b.phase!==n)continue;const seen=new Set();for(const s of['a','b']){const d=b[s];const A=d&&pal(d.j);if(!A)continue;if(b.v===s)P[A].v++;if(d.ok)P[A].i++;seen.add(A)}seen.forEach(A=>P[A].b++)}
-  AK.forEach(k=>P[k].s=P[k].v*B.hon+P[k].i*B.int);
-  const top=Math.max(...AK.map(k=>P[k].s));const lead=AK.filter(k=>P[k].s===top);
-  return{P,lead:top>0?lead:[]};
+const iaOf=d=>d?(d.ia!=null?+d.ia:(d.ok?1:0)):0;
+const LIEUX={'archipel volcanus':{nom:'Réserves de munitions',effet:'Chaque joueur de l’alliance qui contrôle le lieu pioche 1 relique de plus.',relique:1}};
+const lieuBonus=p=>LIEUX[norm(p?.lieu)]||null;
+function phaseScore(n){
+  const P={};AK.forEach(k=>P[k]={v:0,i:0,b:0,tot:0});
+  for(const b of S.b){const seen=new Set();for(const s of['a','b']){const d=b[s];const A=d&&pal(d.j);if(!A)continue;
+    if(b.v===s){P[A].tot++;if(b.phase===n)P[A].v++}if(b.phase===n){P[A].i+=iaOf(d);seen.add(A)}}seen.forEach(A=>P[A].b++)}
+  const mv=Math.max(...AK.map(k=>P[k].v));let lead=mv>0?AK.filter(k=>P[k].v===mv):[];
+  if(lead.length>1){const mt=Math.max(...lead.map(k=>P[k].tot));lead=lead.filter(k=>P[k].tot===mt)}
+  const mi=Math.max(...AK.map(k=>P[k].i));const asc=mi>0?AK.filter(k=>P[k].i===mi):[];
+  return{P,lead,asc};
 }
+const iaPlayerPhase=(pid,n,exceptId)=>S.b.filter(b=>b.phase===n&&b.id!==exceptId).reduce((t,b)=>t+['a','b'].reduce((u,s)=>u+(b[s]?.j===pid?iaOf(b[s]):0),0),0);
+function relicDraws(p,n){const ph=phases().find(x=>x.n===n);if(!ph||ph.statut!=='terminée'||n>=3)return 0;
+  const bonus=ph.controle===p.alliance&&lieuBonus(ph)?.relique||0;return Math.min(3,iaPlayerPhase(p.id,n))+bonus}
 function renderPhases(){
-  $('phases').innerHTML=phases().map(p=>{const{P,lead}=phaseScore(p.n);const on=p.n===active();const fini=p.statut==='terminée';
+  $('phases').innerHTML=phases().map(p=>{const{P,lead,asc}=phaseScore(p.n);const on=p.n===active();const fini=p.statut==='terminée';const lb=lieuBonus(p);
   return `<article class="ph ${on?'act':''}"><h3>Phase ${p.n} : ${esc(p.nom)}</h3><div class="muted">${esc(p.lieu||'Lieu à révéler')} · ${fini?'phase terminée':on?'phase en cours':'à venir'}</div>
-  <div class="pts">${AK.map(k=>`<span style="color:${AL[k].c}">${AL[k].n} : ${P[k].s} <span class="muted" style="font-weight:400">(${P[k].b}/${obj()} bat.)</span></span>`).join('')}</div>
-  ${!fini&&lead.length?`<div class="muted">En tête : ${lead.map(k=>AL[k].n).join(' et ')}${lead.length>1?' (égalité)':''}</div>`:''}
-  ${p.rouverte&&!fini?`<div class="err">Phase rouverte : le résultat ci-dessous est celui de la clôture précédente, il sera remplacé à la nouvelle clôture.</div>`:''}
-  <div>Contrôle du lieu : <b>${p.controle?esc(AL[p.controle].n):'non attribué'}</b> · Points narratifs : ${AK.map(k=>`${AL[k].n.slice(0,3)}. ${+p.pn?.[k]||0}`).join(' / ')}</div>
+  ${lb?`<div style="font-size:14px;margin-top:4px"><b>Bonus du lieu, ${esc(lb.nom)} :</b> ${esc(lb.effet)}</div>`:''}
+  <div class="scoreT">${AK.map(k=>`<div style="--c:${AL[k].c}"><b>${AL[k].n}</b><span>${P[k].v} honneur${P[k].v>1?'s':''}</span><span>${P[k].i} intention${P[k].i>1?'s':''} acc.</span><span class="muted">${P[k].b}/${obj()} bat.</span></div>`).join('')}</div>
+  ${!fini?`<div class="muted" style="font-size:14px">${lead.length?`Lieu : ${lead.map(k=>AL[k].n).join(' et ')} en tête${lead.length>1?' (égalité)':''}`:'Lieu : personne en tête'} · ${asc.length?`Ascendant : ${asc.map(k=>AL[k].n).join(' et ')}`:'Ascendant : personne'}</div>`:''}
+  ${p.rouverte&&!fini?`<div class="err">Phase rouverte : le résultat affiché est celui de la clôture précédente, il sera remplacé à la nouvelle clôture.</div>`:''}
+  ${fini||p.controle?`<div>Lieu contrôlé par <b>${p.controle?esc(AL[p.controle].n):'personne'}</b> · Ascendant : <b>${(p.asc||[]).length?p.asc.map(k=>AL[k].n).join(', '):'personne'}</b><br>Points narratifs : ${AK.map(k=>`${AL[k].n} ${+p.pn?.[k]||0}`).join(' · ')}</div>`:''}
   ${p.recap?`<p class="recit">${esc(p.recap)}</p>`:''}
   <div class="meta"><span>${on&&!fini?`<button class="btn main" data-act="closePhase" data-n="${p.n}">Terminer la phase</button>`:''}${fini?`<button class="btn" data-act="reopenPhase" data-n="${p.n}">Rouvrir la phase</button>`:''}</span><button class="linkb" data-act="editPhase" data-n="${p.n}">Modifier (MJ)</button></div></article>`}).join('')||'<p class="muted">Configuration de campagne absente.</p>';
 }
@@ -459,7 +469,7 @@ function liveForm(mid){
     if(!A.j||!B.j||A.j===B.j)return 'Choisissez deux commandants différents.';
     const ref=db.collection('parties').doc();await ref.set({phase:+fd.get('phase'),match:fd.get('match')||'',a:A,b:B,round:1,sc:{},statut:'en cours',t:Date.now()});
     setCur(ref.id);go('partie');renderLive()});
-  dlg.querySelector('.main').textContent='Commencer';
+  dlg.querySelector('.acts .main').textContent='Commencer';
   const sync=s=>{$(s+'intx').style.display=$(s+'int').value==='__autre'?'block':'none'};
   const refresh=s=>{$(s+'int').innerHTML=intOpts($(s+'j').value,+$('lp').value,'');sync(s)};
   for(const s of['a','b']){$(s+'j').onchange=()=>refresh(s);$(s+'int').onchange=()=>sync(s)}
@@ -468,7 +478,7 @@ function liveForm(mid){
   $('lm').onchange=pick;pick();
 }
 function endLive(){const g=S.p.find(x=>x.id===cur);if(!g)return;const ta=tot(g,'a'),tb=tot(g,'b');
-  battleForm(null,S.m.find(m=>m.id===g.match),{phase:g.phase||active(),date:today(),a:{...g.a,pdv:ta.pdv,ok:false},b:{...g.b,pdv:tb.pdv,ok:false},v:'',match:g.match||'',partie:g.id})}
+  battleForm(null,S.m.find(m=>m.id===g.match),{phase:g.phase||active(),date:today(),a:{...g.a,pdv:ta.pdv,ia:0},b:{...g.b,pdv:tb.pdv,ia:0},v:'',match:g.match||'',partie:g.id})}
 
 /* ---------- formulaires ---------- */
 const ov=$('ov'),dlg=$('dlg');let onSave=null;
@@ -480,7 +490,7 @@ const pOpts=(sel,ph)=>'<option value="">— choisir —</option>'+S.j.map(p=>`<o
 const phOpts=sel=>phases().map(p=>`<option value="${p.n}" ${p.n==sel?'selected':''}>Phase ${p.n} : ${esc(p.nom)}</option>`).join('');
 const foot=del=>`<p class="err" id="err"></p><div class="acts"><span>${del?`<button type="button" class="btn" id="del">Supprimer</button>`:''}</span><span style="display:flex;gap:8px"><button type="button" class="btn" id="cancel">Annuler</button><button class="btn main">Enregistrer</button></span></div>`;
 dlg.addEventListener('click',e=>{if(e.target.id==='cancel')close()});
-dlg.addEventListener('submit',async e=>{e.preventDefault();if(!onSave)return;const btn=dlg.querySelector('.main');btn.disabled=true;
+dlg.addEventListener('submit',async e=>{e.preventDefault();if(!onSave)return;const btn=dlg.querySelector('.acts .main');btn.disabled=true;
   try{const msg=await onSave(new FormData(dlg));if(msg){$('err').textContent=msg;btn.disabled=false;return}close()}
   catch(x){$('err').textContent=x?.code==='quota_exceeded'?'Base pleine : supprimez des entrées.':'Enregistrement impossible ('+(x?.code||'erreur')+'). Vérifiez le code du groupe et la connexion.';btn.disabled=false}});
 function armDelete(fn){const d=$('del');if(!d)return;d.addEventListener('click',async()=>{if(d.dataset.arm){await fn();close()}else{d.dataset.arm=1;d.textContent='Confirmer la suppression'}})}
@@ -492,17 +502,18 @@ function sideBox(s,d,ph){return `<div class="box"><h3>Joueur ${s.toUpperCase()}<
   <div class="f"><label for="${s}j">Commandant</label><select id="${s}j" name="${s}j" required>${pOpts(d?.j)}</select></div>
   <div class="two"><div class="f"><label for="${s}int">Intention</label><select id="${s}int" name="${s}int">${intOpts(d?.j,ph,d?.int)}</select><input name="${s}intx" id="${s}intx" placeholder="Intention (texte libre)" style="display:none"></div>
   <div class="f"><label for="${s}pdv">Points de victoire</label><input id="${s}pdv" name="${s}pdv" type="number" inputmode="numeric" min="0" value="${esc(d?.pdv??'')}"></div></div>
-  <label class="chk"><input type="checkbox" name="${s}ok" ${d?.ok?'checked':''}> Intention accomplie</label></div>`}
+  <div class="f"><label for="${s}ia">Cartes Intention accomplie gagnées</label><select id="${s}ia" name="${s}ia">${[0,1,2,3].map(k=>`<option value="${k}" ${iaOf(d)===k?'selected':''}>${k===0?'Aucune (intention ratée)':k+' carte'+(k>1?'s':'')}</option>`).join('')}</select><small class="muted" id="${s}iam"></small></div></div>`}
 
 function battleForm(b,match,pre){
   const isNew=!b;b=b||pre||{phase:active(),date:today(),a:{j:match?.a},b:{j:match?.b},v:''};
   let docId=b.id||null;
   const rwState={a:{t:undefined,v:sideRw(b,'a'),dr:[...(b.a?.tirages||[])],mx:b.a?.tiragesMax||0},b:{t:undefined,v:sideRw(b,'b'),dr:[...(b.b?.tirages||[])],mx:b.b?.tiragesMax||0}};
   const collect=fd=>{
-    const side=s=>{let i=fd.get(s+'int');if(i==='__autre')i=(fd.get(s+'intx')||'').trim();const p=fd.get(s+'pdv');return{j:fd.get(s+'j'),int:i||'',ok:!!fd.get(s+'ok'),pdv:p===''?null:+p}};
+    const side=s=>{let i=fd.get(s+'int');if(i==='__autre')i=(fd.get(s+'intx')||'').trim();const p=fd.get(s+'pdv');const ia=+fd.get(s+'ia')||0;return{j:fd.get(s+'j'),int:i||'',ia,ok:ia>0,pdv:p===''?null:+p}};
     const A=side('a'),B=side('b');A.rw=rwVal(fd,'arw');B.rw=rwVal(fd,'brw');
     A.tirages=rwState.a.dr;B.tirages=rwState.b.dr;A.tiragesMax=rwState.a.mx;B.tiragesMax=rwState.b.mx;
     if(!A.j||!B.j)return 'Choisissez les deux commandants.';if(A.j===B.j)return 'Un joueur ne peut pas s’affronter lui-même.';
+    for(const[d,nm] of [[A,'A'],[B,'B']]){const deja=iaPlayerPhase(d.j,+fd.get('phase'),docId);if(deja+d.ia>3)return `Joueur ${nm} : ${pname(d.j)} a déjà ${deja} carte(s) Intention accomplie cette phase (3 au maximum).`}
     let v=fd.get('v');if(!v){if(A.pdv==null||B.pdv==null)return 'Indiquez le résultat ou les points de victoire des deux joueurs.';v=A.pdv>B.pdv?'a':B.pdv>A.pdv?'b':'nul'}
     return{phase:+fd.get('phase'),date:fd.get('date')||today(),titre:(fd.get('titre')||'').trim(),a:A,b:B,v,hon:'',tal:'',recit:(fd.get('recit')||'').trim(),t:b.t||Date.now(),match:b.match||match?.id||''}};
   const persist=async doc=>{const ref=docId?db.collection('batailles').doc(docId):db.collection('batailles').doc();docId=ref.id;await ref.set(doc);
@@ -523,12 +534,12 @@ function battleForm(b,match,pre){
   wire();
   const curV=()=>{const v=$('vi').value;if(v)return v;const a=$('apdv').value,c=$('bpdv').value;if(a===''||c==='')return '';return +a>+c?'a':+c>+a?'b':'nul'};
   const typeFor=s=>{const v=curV(),ph=+$('ph').value;if(!v)return null;if(v===s)return 'honneur';return ph>=3?null:'talent'};
-  const okOf=s=>dlg.querySelector(`input[name=${s}ok]`).checked;
+  const okOf=s=>+$(s+'ia').value>0;
   const maxDr=s=>rwState[s].mx||(okOf(s)?2:1);
   const locked=()=>rwState.a.dr.length>0||rwState.b.dr.length>0;
   const lockFields=()=>{if(!locked())return;
-    ['ph','aj','bj','apdv','bpdv','vi'].forEach(id=>{const el=$(id);el.classList.add('lk');el.tabIndex=-1;if(el.tagName==='INPUT')el.readOnly=true});
-    dlg.querySelectorAll('input[name=aok],input[name=bok]').forEach(i=>{i.closest('label').classList.add('lk');i.tabIndex=-1})};
+    ['ph','aj','bj','apdv','bpdv','vi','aia','bia'].forEach(id=>{const el=$(id);el.classList.add('lk');el.tabIndex=-1;if(el.tagName==='INPUT')el.readOnly=true});
+  };
   const renderRw=()=>{for(const s of['a','b']){const cur=$(s+'rw');if(cur&&rwState[s].t){rwState[s].v=cur.value==='__autre'?($(s+'rwx').value||''):cur.value}}
     $('rwBox').innerHTML=(locked()?'<p class="lockmsg">🔒 Tirage effectué et enregistré : joueurs, résultat, PdV et intentions accomplies sont verrouillés.</p>':'')+['a','b'].map(s=>{const t=typeFor(s);const nm=pname($(s+'j').value);const st=rwState[s];
       if(t&&st.t&&st.t!==t&&!st.dr.length)st.v='';st.t=t;
@@ -557,7 +568,8 @@ function battleForm(b,match,pre){
     const k=e.target.closest('[data-keep]');if(k){const s=k.dataset.keep;$(s+'rw').value=k.dataset.n;$(s+'rwx').style.display='none';renderRw()}});
   ['vi','ph','aj','bj'].forEach(id=>$(id).addEventListener('change',renderRw));
   ['apdv','bpdv'].forEach(id=>$(id).addEventListener('input',renderRw));
-  dlg.querySelectorAll('input[name=aok],input[name=bok]').forEach(i=>i.addEventListener('change',renderRw));
+  const iaHint=()=>{for(const s of['a','b']){const d=iaPlayerPhase($(s+'j').value,+$('ph').value,docId);$(s+'iam').textContent=$(s+'j').value?`Déjà ${d}/3 cette phase.`:''}};
+  ['aia','bia'].forEach(id=>$(id).addEventListener('change',renderRw));['aj','bj','ph'].forEach(id=>$(id).addEventListener('change',iaHint));iaHint();
   renderRw();
   armDelete(async()=>{await db.collection('batailles').doc(docId).delete();if(b.match)try{await db.collection('matchs').doc(b.match).update({statut:'prevu'})}catch(e){}});
 }
@@ -573,16 +585,11 @@ function playerForm(p){const isNew=!p;p=p||{};
   <div class="two"><div class="f"><label for="pf">Faction</label><select id="pf" name="faction">${facOpts(p.faction)}</select></div>
   <div class="f"><label for="pw">Seigneur de guerre</label><input id="pw" name="warlord" value="${esc(p.warlord||'')}"></div></div>
   <div class="f"><label for="pfo">Nom de la force / bande / compagnie</label><input id="pfo" name="force" value="${esc(p.force||'')}"></div>
-  <div class="f"><span style="font-weight:600;font-size:15px">Reliques</span><div class="rlist" id="rlist">${relChecks(p)}</div><button type="button" class="btn" id="relDraw" style="margin-top:6px">🎲 Tirer une relique de son alliance</button><p id="rmsg" style="margin:4px 0;font-size:14px"></p><label for="pr" class="muted" style="font-size:14px;font-weight:400">Autres reliques (une par ligne)</label><textarea id="pr" name="reliques" style="min-height:60px">${esc(relOther(p))}</textarea></div>
+  <div class="f"><span style="font-weight:600;font-size:15px">Reliques</span><div class="rlist" id="rlist">${relChecks(p)}</div><label for="pr" class="muted" style="font-size:14px;font-weight:400">Autres reliques (une par ligne)</label><textarea id="pr" name="reliques" style="min-height:60px">${esc(relOther(p))}</textarea></div>
   <div class="f"><label for="pno">Notes de lore</label><textarea id="pno" name="notes">${esc(p.notes||'')}</textarea></div>${foot(!isNew)}`,
   async fd=>{const nom=(fd.get('nom')||'').trim();if(!nom)return 'Le nom est obligatoire.';
     const d={nom,alliance:fd.get('alliance'),faction:(fd.get('faction')||'').trim(),warlord:(fd.get('warlord')||'').trim(),force:(fd.get('force')||'').trim(),reliques:[...fd.getAll('rel'),...(fd.get('reliques')||'').split('\n').map(x=>x.trim()).filter(Boolean)].join('\n'),notes:fd.get('notes')||''};
     await (isNew?db.collection('joueurs').doc():db.collection('joueurs').doc(p.id)).set(d)});
-  $('relDraw').onclick=()=>{const al=$('pa').value;const own=new Set();dlg.querySelectorAll('input[name=rel]:checked').forEach(i=>own.add(norm(i.value)));
-    const pool=CAT.filter(c=>c.t==='relique'&&c.al===al&&!own.has(norm(c.nom)));
-    if(!pool.length){$('rmsg').textContent='Ce joueur a déjà toutes les reliques de son alliance.';return}
-    const c=shuffle(pool)[0];const box=[...dlg.querySelectorAll('input[name=rel]')].find(i=>norm(i.value)===norm(c.nom));if(box)box.checked=true;
-    $('rmsg').textContent='Relique tirée : '+c.nom+' (pense à enregistrer).'};
   $('pa').addEventListener('change',()=>{const keep=[...dlg.querySelectorAll('input[name=rel]:checked')].map(i=>i.value).join('\n');$('rlist').innerHTML=relChecks({reliques:keep},$('pa').value)});
   armDelete(()=>db.collection('joueurs').doc(p.id).delete());
 }
@@ -602,28 +609,45 @@ function phaseForm(n){const p=phases().find(x=>x.n===n);if(!p)return;
   async fd=>{const ph=phases().map(x=>x.n!==n?x:{...x,nom:fd.get('nom'),lieu:fd.get('lieu'),texte:fd.get('texte'),controle:fd.get('controle'),recap:fd.get('recap'),pn:Object.fromEntries(AK.map(k=>[k,+fd.get('pn_'+k)||0]))});
     const upd={phases:ph};if(fd.get('act')){upd.phaseActive=n;ph.forEach((x,i)=>{if(x.n===n)ph[i]={...x,statut:'en cours'}})}await db.doc('campagne/config').update(upd)})}
 
-function closeForm(n){const p=phases().find(x=>x.n===n);if(!p)return;const B0=bar();
-  open(`<h2>Terminer la phase ${p.n}</h2><p class="muted" style="margin-top:0">${esc(p.lieu||p.nom)} · calcul automatique à partir des batailles saisies.</p>
-  <div class="box"><h3>Barème</h3><div class="two">
-  <div class="f"><label for="bh">Points par honneur (victoire)</label><input id="bh" type="number" inputmode="numeric" min="0" name="hon" value="${B0.hon}"></div>
-  <div class="f"><label for="bi">Points par intention accomplie</label><input id="bi" type="number" inputmode="numeric" min="0" name="int" value="${B0.int}"></div>
-  <div class="f"><label for="bc">Bonus pour le contrôle du lieu</label><input id="bc" type="number" inputmode="numeric" min="0" name="ctrl" value="${B0.ctrl}"></div></div></div>
-  <div id="calc"></div>
+function relicForm(p,n){const st={...(p.relTir?.[n]||{})};st.dr=[...(st.dr||[])];st.max=st.max||relicDraws(p,n);let sel=st.keep||st.dr[0]||'';let busy=false;
+  const ref=db.collection('joueurs').doc(p.id);
+  open(`<h2>Reliques · phase ${n}</h2><p class="muted" style="margin-top:0">${esc(p.nom)} tire dans le paquet des ${esc(AL[p.alliance]?.n||'?')} : ${st.max} tirage${st.max>1?'s':''} (cartes Intention accomplie${lieuBonus(phases().find(x=>x.n===n))&&phases().find(x=>x.n===n).controle===p.alliance?' + bonus du lieu':''}), une seule relique gardée.</p><div id="relBox"></div>${foot(false)}`,
+  async()=>{if(!sel)return 'Tirez au moins une relique.';const l=relList(p);if(!l.map(norm).includes(norm(sel)))l.push(sel);
+    await ref.update({reliques:l.join('\n'),relTir:{[n]:{dr:st.dr,max:st.max,keep:sel}}})});
+  const main=dlg.querySelector('.acts .main');
+  const draw=async()=>{if(busy||st.dr.length>=st.max)return;const own=new Set([...relList(p),...st.dr].map(norm));
+    const pool=CAT.filter(c=>c.t==='relique'&&c.al===p.alliance&&!own.has(norm(c.nom)));
+    if(!pool.length){$('err').textContent='Ce joueur a déjà toutes les reliques de son alliance.';return}
+    const c=shuffle(pool)[0];st.dr.push(c.nom);if(!sel)sel=c.nom;show();busy=true;
+    try{await ref.update({relTir:{[n]:{dr:st.dr,max:st.max}}})}catch(x){$('err').textContent='Tirage non enregistré ('+(x?.code||'erreur')+').'}finally{busy=false}};
+  const show=()=>{const k=st.dr.length;
+    $('relBox').innerHTML=(k?`<p style="margin:4px 0;font-size:14px">Reliques piochées (${k}/${st.max})${k>1?' : touchez celle à garder':''}</p>`+st.dr.map(c=>{const on=norm(c)===norm(sel);
+      return `<button type="button" class="pickc${on?' on':''}" data-n="${esc(c)}">${rwHtml(c,on?'✓ gardée':(k>1?'toucher pour garder':''))}</button>`}).join(''):'')
+      +(k<st.max?`<button type="button" class="btn${k?'':' main'}" id="relGo">🎲 ${k?'Tirer la relique suivante':'Tirer une relique'}</button>`:`<p class="muted" style="font-size:13px">Tirages utilisés : ${k}/${st.max}.</p>`);
+    main.textContent='Garder cette relique';main.disabled=!sel;
+    $('relGo')?.addEventListener('click',draw);
+    $('relBox').querySelectorAll('.pickc').forEach(b=>b.onclick=()=>{sel=b.dataset.n;show()})};
+  show();
+}
+
+function closeForm(n){const p=phases().find(x=>x.n===n);if(!p)return;const{P,lead,asc}=phaseScore(n);const big=n>=3;
+  const short=AK.filter(k=>P[k].b<obj());
+  open(`<h2>Terminer la phase ${p.n}</h2><p class="muted" style="margin-top:0">${esc(p.lieu||p.nom)} · calcul selon les règles Dominatus.</p>
+  <div class="box"><h3>Bilan de la phase</h3><table style="width:100%;border-collapse:collapse;font-size:15px"><tr class="muted"><td></td><td>Bat.</td><td>Honneurs</td><td>Int. acc.</td></tr>
+  ${AK.map(k=>`<tr style="border-top:1px solid var(--line)"><td style="color:${AL[k].c};font-weight:600;padding:6px 0">${AL[k].n}</td><td>${P[k].b}</td><td>${P[k].v}${lead.length>1&&lead.includes(k)?` <span class="muted">(${P[k].tot} au total)</span>`:''}</td><td>${P[k].i}</td></tr>`).join('')}</table>
+  <p style="margin:10px 0 4px"><b>Contrôle du lieu</b> : l’alliance qui a le plus d’honneurs de la phase, puis le plus d’honneurs sur toute la campagne en cas d’égalité.<br>
+  ${!lead.length?'Aucun honneur gagné : le lieu reste non attribué.':lead.length===1?`→ <b>${AL[lead[0]].n}</b> prennent ${esc(p.lieu||'le lieu')} (+${big?2:1} point${big?'s':''} narratif${big?'s':''}).`:`→ Égalité parfaite entre ${lead.map(k=>AL[k].n).join(' et ')} : le MJ décide.`}</p>
+  ${lead.length>1?`<div class="f"><label for="cpk">Qui contrôle le lieu ? (choix du MJ)</label><select id="cpk" name="ctrlPick"><option value="">— choisir —</option>${lead.map(k=>`<option value="${k}">${AL[k].n}</option>`).join('')}</select></div>`:''}
+  <p style="margin:8px 0 0"><b>Ascendant</b> : l’alliance qui a le plus de cartes Intention accomplie (égalité : toutes les alliances à égalité).<br>
+  ${asc.length?`→ <b>${asc.map(k=>AL[k].n).join(' et ')}</b> (+1 point narratif).`:'Aucune intention accomplie : personne n’a l’ascendant.'}</p>
+  ${n<3?`<p style="margin:8px 0 0"><b>Reliques</b> : chaque joueur pourra ensuite tirer autant de reliques de son alliance que de cartes Intention accomplie gagnées pendant la phase, puis en garder une, depuis sa fiche dans l’onglet Joueurs.${lieuBonus(p)?` Bonus ${esc(lieuBonus(p).nom)} : +1 tirage pour l’alliance qui contrôle le lieu.`:''}</p>`:''}
+  ${short.length?`<p class="err" style="margin:8px 0 0">Attention : ${short.map(k=>AL[k].n).join(', ')} ${short.length>1?'n’ont':'n’a'} pas encore joué ${obj()} batailles.</p>`:''}</div>
   <div class="f"><label for="cr">Récap scénaristique (facultatif)</label><textarea id="cr" name="recap">${esc(p.recap||'')}</textarea></div>${foot(false)}`,
-  async fd=>{const B={hon:+fd.get('hon')||0,int:+fd.get('int')||0,ctrl:+fd.get('ctrl')||0};const{P,lead}=phaseScore(n,B);
-    let c=lead.length===1?lead[0]:fd.get('ctrlPick')||'';if(lead.length>1&&!c)return 'Égalité : choisissez qui contrôle le lieu.';
-    const pn=Object.fromEntries(AK.map(k=>[k,P[k].s+(k===c?B.ctrl:0)]));
-    const ph=phases().map(x=>x.n!==n?x:{...x,controle:c,pn,statut:'terminée',rouverte:false,recap:fd.get('recap')||''});
+  async fd=>{let c=lead.length===1?lead[0]:fd.get('ctrlPick')||'';if(lead.length>1&&!c)return 'Égalité : choisissez qui contrôle le lieu.';
+    const pn=Object.fromEntries(AK.map(k=>[k,(k===c?(big?2:1):0)+(asc.includes(k)?1:0)]));
+    const ph=phases().map(x=>x.n!==n?x:{...x,controle:c,asc,pn,statut:'terminée',rouverte:false,recap:fd.get('recap')||''});
     const next=phases().find(x=>x.n>n&&x.statut!=='terminée');if(next)ph[ph.indexOf(ph.find(x=>x.n===next.n))]={...next,statut:'en cours'};
-    await db.doc('campagne/config').update({phases:ph,bareme:B,phaseActive:next?next.n:n})});
-  const calc=()=>{const B={hon:+$('bh').value||0,int:+$('bi').value||0,ctrl:+$('bc').value||0};const{P,lead}=phaseScore(n,B);
-    const short=AK.filter(k=>P[k].b<obj());const pick=$('cpk')?.value||'';
-    $('calc').innerHTML=`<div class="box"><h3>Résultat</h3><table style="width:100%;border-collapse:collapse;font-size:15px"><tr class="muted"><td></td><td>Bat.</td><td>Hon.</td><td>Int.</td><td style="text-align:right">Score</td></tr>
-    ${AK.map(k=>`<tr style="border-top:1px solid var(--line)"><td style="color:${AL[k].c};font-weight:600;padding:6px 0">${AL[k].n}</td><td>${P[k].b}</td><td>${P[k].v}</td><td>${P[k].i}</td><td style="text-align:right;font-weight:700">${P[k].s}${lead.length===1&&lead[0]===k&&B.ctrl?` + ${B.ctrl}`:''}</td></tr>`).join('')}</table>
-    <p style="margin:10px 0 0">${!lead.length?'Aucun point marqué : le lieu restera non attribué.':lead.length===1?`<b>${AL[lead[0]].n}</b> prennent le contrôle de ${esc(p.lieu||'ce lieu')}.`:`Égalité entre ${lead.map(k=>AL[k].n).join(' et ')}.`}</p>
-    ${lead.length>1?`<div class="f" style="margin-top:8px"><label for="cpk">Qui contrôle le lieu ? (choix du MJ)</label><select id="cpk" name="ctrlPick"><option value="">— choisir —</option>${lead.map(k=>`<option value="${k}" ${pick===k?'selected':''}>${AL[k].n}</option>`).join('')}</select></div>`:''}
-    ${short.length?`<p class="err" style="margin:8px 0 0">Attention : ${short.map(k=>AL[k].n).join(', ')} ${short.length>1?'n’ont':'n’a'} pas encore joué ${obj()} batailles.</p>`:''}</div>`};
-  ['bh','bi','bc'].forEach(id=>$(id).addEventListener('input',calc));calc();
+    await db.doc('campagne/config').update({phases:ph,phaseActive:next?next.n:n})});
 }
 
 function reopenForm(n){const p=phases().find(x=>x.n===n);if(!p)return;
@@ -632,7 +656,7 @@ function reopenForm(n){const p=phases().find(x=>x.n===n);if(!p)return;
   <p class="muted">Corrigez ce qu'il faut, puis « Terminer la phase » refera le calcul et remplacera ce résultat. Les phases suivantes déjà terminées gardent le leur.</p>${foot(false)}`,
   async()=>{const ph=phases().map(x=>x.n===n?{...x,statut:'en cours',rouverte:true}:x.n>n&&x.statut!=='terminée'?{...x,statut:'à venir'}:x);
     await db.doc('campagne/config').update({phases:ph,phaseActive:n})});
-  dlg.querySelector('.main').textContent='Rouvrir la phase';
+  dlg.querySelector('.acts .main').textContent='Rouvrir la phase';
 }
 
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;
@@ -652,6 +676,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
   else if(a==='newMatch')matchForm();
   else if(a==='newPlayer')playerForm();
   else if(a==='editPlayer')playerForm(S.j.find(x=>x.id===id));
+  else if(a==='relics')relicForm(S.j.find(x=>x.id===id),+t.dataset.n);
   else if(a==='editPhase')phaseForm(+t.dataset.n);
   else if(a==='closePhase')closeForm(+t.dataset.n);
   else if(a==='reopenPhase')reopenForm(+t.dataset.n);
@@ -661,7 +686,7 @@ $('fPhase').onchange=renderChron;$('fJoueur').onchange=renderChron;
 /* ---------- données : Firebase Firestore ---------- */
 const FBV='https://www.gstatic.com/firebasejs/10.12.2/';
 const SEED={
-  'campagne/config':{bareme:{hon:1,int:1,ctrl:2},phaseActive:1,objectif:3,phases:[
+  'campagne/config':{phaseActive:1,objectif:3,phases:[
     {n:1,nom:'Premières rencontres',lieu:'Archipel Volcanus',statut:'en cours',controle:'',recap:'',pn:{lib:0,opp:0,pil:0},texte:"Les Orks tiennent les environs de la Ruche Volcanus. Les Libérateurs doivent reprendre les points stratégiques au nord de la cité, tandis que les Pillards manœuvrent dans l'ombre du conflit. Contrôler l'Archipel donnera un avantage logistique pour la suite. Fin de phase : au moins 3 batailles par alliance, échéance fin janvier."},
     {n:2,nom:'Batailles rangées',lieu:'',statut:'à venir',controle:'',recap:'',pn:{lib:0,opp:0,pil:0},texte:''},
     {n:3,nom:'Mission finale',lieu:'',statut:'à venir',controle:'',recap:'',pn:{lib:0,opp:0,pil:0},texte:''}]},
