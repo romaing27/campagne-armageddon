@@ -163,6 +163,8 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .rw p{margin:3px 0 0;font-size:14px;line-height:1.4}
 .catg{background:var(--card);border:1.5px solid var(--line);border-radius:4px;padding:10px 14px;margin-bottom:8px}.catg summary{font:700 19px "Barlow Condensed";cursor:pointer;min-height:32px}
 .rlist .chk{min-height:40px;font-weight:500}
+.pickc{display:block;width:100%;text-align:left;background:none;border:0;padding:0;margin:0 0 6px;cursor:pointer;color:inherit;font:inherit}.pickc .rw{border:1.5px solid var(--lava)}
+.side small+small{margin-top:2px}
 </style>
 <section class="view" id="v-joueurs">
   <div class="secH" style="margin-top:0"><h2>Les commandants</h2><button class="btn" data-act="newPlayer">Ajouter un joueur</button></div>
@@ -245,6 +247,7 @@ const CAT=[
  {t:'honneur',ph:1,nom:'Vétérans inébranlables',qui:PERS,effet:'+1 en CO tant que l’unité n’est pas ébranlée.',bonus:['Infanterie','relance des jets de commandement de l’unité.']},
  {t:'honneur',ph:1,nom:'Devoir impérissable',qui:PERS,effet:'En phase de Combat, après les attaques d’une unité ennemie contre cette unité : 1D6 par figurine détruite, chaque 5+ inflige 1 blessure mortelle à l’attaquant.',bonus:['Monstre','D3 blessures mortelles par 5+ au lieu d’une.']},
  {t:'honneur',ph:1,nom:'Rôdeur des ombres',qui:PERS,effet:'L’unité a Discrétion.'},
+ {t:'honneur',ph:3,nom:'Voie de la Conquête',qui:'',effet:'Honneur de la phase 3, gagné d’office par le vainqueur. Effet à compléter quand la carte sera révélée.'},
  {t:'relique',al:'pil',nom:'Cape des ombres',qui:PERSX,effet:'L’unité a Infiltrateurs.'},
  {t:'relique',al:'pil',nom:'Arme fatidique',qui:PERSX,effet:'Armes de mêlée +1 en PA et en D ; en phase de Combat, relance des jets de blessure.'},
  {t:'relique',al:'pil',nom:'Clairon du Maelström',qui:PERS,effet:'Les unités ennemies qui arrivent sur le champ de bataille ne peuvent pas être placées à 12" ou moins de la figurine.'},
@@ -265,7 +268,7 @@ const catFind=n=>CAT.find(c=>norm(c.nom)===norm(n));
 const TYP={talent:'Talent de bataille',honneur:'Honneur de bataille',relique:'Relique'};
 function rwHtml(nom,ctx){const c=catFind(nom);
   return `<div class="rw"><b>${esc(c?c.nom:nom)}</b>${ctx?` <span class="muted">· ${esc(ctx)}</span>`:''}
-  ${c?`<p>${esc(c.effet)}</p>${c.bonus?`<p><b>Bonus ${esc(c.bonus[0])} :</b> ${esc(c.bonus[1])}</p>`:''}<p class="muted">${esc(c.qui)}</p>`:'<p class="muted">Pas encore dans le catalogue.</p>'}</div>`}
+  ${c?`<p>${esc(c.effet)}</p>${c.bonus?`<p><b>Bonus ${esc(c.bonus[0])} :</b> ${esc(c.bonus[1])}</p>`:''}${c.qui?`<p class="muted">${esc(c.qui)}</p>`:''}`:'<p class="muted">Pas encore dans le catalogue.</p>'}</div>`}
 function rwSelect(id,name,type,sel){
   const list=CAT.filter(c=>c.t===type);const known=!sel||catFind(sel);
   const groups=type==='honneur'?[...new Set(list.map(c=>c.ph))].map(ph=>[`Phase ${ph}`,list.filter(c=>c.ph===ph)]):[[TYP[type],list]];
@@ -279,6 +282,10 @@ function renderCatalogue(){
     return `<details class="catg"><summary>${t} <span class="muted">(${l.length})</span></summary>${l.map(c=>rwHtml(c.nom,c.ph?'phase '+c.ph:'')).join('')}</details>`}).join('');
 }
 
+const sideRw=(b,s)=>{const d=b[s]||{};if('rw' in d)return d.rw||'';return b.v===s?(b.hon||''):(b.v&&b.v!=='nul'?(b.tal||''):'')};
+const ownedRw=exceptId=>{const o=new Set();for(const b of S.b){if(b.id===exceptId)continue;for(const s of['a','b']){const r=sideRw(b,s);if(r)o.add(norm(r))}}return o};
+const ownedRel=exceptPid=>{const o=new Set();for(const p of S.j){if(p.id===exceptPid)continue;relList(p).forEach(n=>o.add(norm(n)))}return o};
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function stats(){
   const st={};AK.forEach(k=>st[k]={bat:0,v:0,int:0,pb:0,pv:0,pi:0});
   const pl={};S.j.forEach(p=>pl[p.id]={p:0,v:0,n:0,d:0,int:0,hon:[],tal:[]});
@@ -289,7 +296,7 @@ function stats(){
       const side=b[s];if(!side)continue;const P=pl[side.j];const A=pal(side.j);
       const res=b.v==='nul'?'n':(b.v===s?'v':'d');
       if(P){P.p++;P[res]++;if(side.ok)P.int++;
-        const opp=b[s==='a'?'b':'a'];const ctx='phase '+b.phase+' · contre '+pname(opp?.j);if(res==='v'&&b.hon)P.hon.push([b.hon,ctx]);if(res==='d'&&b.tal)P.tal.push([b.tal,ctx]);}
+        const opp=b[s==='a'?'b':'a'];const ctx='phase '+b.phase+' · contre '+pname(opp?.j);const r=sideRw(b,s);if(r){const c=catFind(r);(c?c.t==='honneur':res==='v')?P.hon.push([r,ctx]):P.tal.push([r,ctx])}}
       if(A){al.add(A);if(res==='v'){st[A].v++;if(cur)st[A].pv++;}if(side.ok){st[A].int++;if(cur)st[A].pi++;}}
     }
     al.forEach(A=>{st[A].bat++;if(cur)st[A].pb++;});
@@ -347,10 +354,9 @@ const sorted=()=>[...S.b].sort((x,y)=>(y.date||'').localeCompare(x.date||'')||(y
 function rep(b){
   const side=s=>{const d=b[s];if(!d)return '';const A=pal(d.j);const w=b.v===s;
     return `<div class="side ${w?'win':''}" style="--c:${A?AL[A].c:'var(--ink)'}"><span class="pdv">${esc(d.pdv??'–')}</span><b>${esc(pname(d.j))}</b> ${A?`<span class="tag" style="--c:${AL[A].c}">${AL[A].n}</span>`:''}
-    <small>${esc(d.int||'Intention ?')} · <span class="${d.ok?'ok':'ko'}">${d.ok?'accomplie':'non accomplie'}</span></small></div>`};
+    <small>${esc(d.int||'Intention ?')} · <span class="${d.ok?'ok':'ko'}">${d.ok?'accomplie':'non accomplie'}</span></small>${sideRw(b,s)?`<small>🎖 ${esc(sideRw(b,s))}</small>`:''}</div>`};
   const res=b.v==='nul'?'Égalité':(b[b.v]?'Victoire de '+pname(b[b.v].j):'');
   return `<article class="rep"><h3>${esc(b.titre||res)}</h3><div class="sides">${side('a')}${side('b')}</div>
-  ${b.hon?`<div><b>Honneur :</b> ${esc(b.hon)}</div>`:''}${b.tal?`<div><b>Talent :</b> ${esc(b.tal)}</div>`:''}
   ${b.recit?`<p class="recit">${esc(b.recit)}</p>`:''}
   <div class="meta"><span>Phase ${esc(b.phase)} · ${esc(fdate(b.date))}${b.titre?' · '+esc(res):''}</span><span><button class="linkb" data-act="editBattle" data-id="${esc(b.id)}">Modifier</button></span></div></article>`;
 }
@@ -495,14 +501,14 @@ function battleForm(b,match,pre){
   <div class="f"><label for="ti">Titre (facultatif)</label><input id="ti" name="titre" value="${esc(b.titre||'')}" placeholder="ex. L'embuscade du fleuve Erebus"></div>
   ${sideBox('a',b.a,b.phase)}${sideBox('b',b.b,b.phase)}
   <div class="f"><label for="vi">Résultat</label><select id="vi" name="v"><option value="">Selon les points de victoire</option><option value="a" ${b.v==='a'?'selected':''}>Victoire du joueur A</option><option value="b" ${b.v==='b'?'selected':''}>Victoire du joueur B</option><option value="nul" ${b.v==='nul'?'selected':''}>Égalité</option></select></div>
-  <div class="two"><div class="f"><label for="ho">Honneur de bataille (vainqueur)</label>${rwSelect('ho','hon','honneur',b.hon)}</div><div class="f"><label for="ta">Talent de bataille (perdant)</label>${rwSelect('ta','tal','talent',b.tal)}</div></div>
+  <div class="box"><h3>Récompenses</h3><p class="muted" style="margin:0 0 6px;font-size:14px">Vainqueur : 1 honneur de la phase. Perdant, ou les deux en cas d’égalité : 1 talent. Intention accomplie : on pioche 2 cartes et on en garde 1.</p><div id="rwBox"></div></div>
   <div class="f"><label for="re">Récit de la bataille</label><textarea id="re" name="recit" placeholder="Ce qui s'est passé sur le champ de bataille…">${esc(b.recit||'')}</textarea></div>${foot(!isNew)}`,
   async fd=>{
     const side=s=>{let i=fd.get(s+'int');if(i==='__autre')i=(fd.get(s+'intx')||'').trim();const p=fd.get(s+'pdv');return{j:fd.get(s+'j'),int:i||'',ok:!!fd.get(s+'ok'),pdv:p===''?null:+p}};
-    const A=side('a'),B=side('b');
+    const A=side('a'),B=side('b');A.rw=rwVal(fd,'arw');B.rw=rwVal(fd,'brw');
     if(!A.j||!B.j)return 'Choisissez les deux commandants.';if(A.j===B.j)return 'Un joueur ne peut pas s’affronter lui-même.';
     let v=fd.get('v');if(!v){if(A.pdv==null||B.pdv==null)return 'Indiquez le résultat ou les points de victoire des deux joueurs.';v=A.pdv>B.pdv?'a':B.pdv>A.pdv?'b':'nul'}
-    const doc={phase:+fd.get('phase'),date:fd.get('date')||today(),titre:(fd.get('titre')||'').trim(),a:A,b:B,v,hon:rwVal(fd,'hon'),tal:rwVal(fd,'tal'),recit:(fd.get('recit')||'').trim(),t:b.t||Date.now(),match:b.match||match?.id||''};
+    const doc={phase:+fd.get('phase'),date:fd.get('date')||today(),titre:(fd.get('titre')||'').trim(),a:A,b:B,v,hon:'',tal:'',recit:(fd.get('recit')||'').trim(),t:b.t||Date.now(),match:b.match||match?.id||''};
     const ref=isNew?db.collection('batailles').doc():db.collection('batailles').doc(b.id);
     await ref.set(doc);
     if(match)await db.collection('matchs').doc(match.id).update({statut:'joue',bataille:ref.id});
@@ -512,7 +518,32 @@ function battleForm(b,match,pre){
     const sync=()=>{x.style.display=it.value==='__autre'?'block':'none'};
     sel.onchange=()=>{it.innerHTML=intOpts(sel.value,+$('ph').value,'');sync()};it.onchange=sync;sync()}
     $('ph').onchange=()=>{for(const s of['a','b'])$(s+'int').innerHTML=intOpts($(s+'j').value,+$('ph').value,'')}};
-  wire();wireOther();
+  wire();
+  const curV=()=>{const v=$('vi').value;if(v)return v;const a=$('apdv').value,c=$('bpdv').value;if(a===''||c==='')return '';return +a>+c?'a':+c>+a?'b':'nul'};
+  const typeFor=s=>{const v=curV(),ph=+$('ph').value;if(!v)return null;if(v===s)return 'honneur';return ph>=3?null:'talent'};
+  const okOf=s=>dlg.querySelector(`input[name=${s}ok]`).checked;
+  const rwState={a:{t:undefined,v:sideRw(b,'a')},b:{t:undefined,v:sideRw(b,'b')}};
+  const renderRw=()=>{for(const s of['a','b']){const cur=$(s+'rw');if(cur&&rwState[s].t){rwState[s].v=cur.value==='__autre'?($(s+'rwx').value||''):cur.value}}
+    $('rwBox').innerHTML=['a','b'].map(s=>{const t=typeFor(s);const nm=pname($(s+'j').value);
+      if(t&&rwState[s].t&&rwState[s].t!==t)rwState[s].v='';rwState[s].t=t;
+      if(!t)return `<div class="f"><b>${esc(nm)}</b><span class="muted" style="font-size:14px">${curV()?'Pas de carte à piocher.':'Indiquez le résultat ou les PdV.'}</span></div>`;
+      return `<div class="f"><label for="${s}rw">${esc(nm)} · ${t==='honneur'?'honneur de bataille':'talent de bataille'}</label>${rwSelect(s+'rw',s+'rw',t,rwState[s].v)}
+      <button type="button" class="btn" data-draw="${s}">🎲 Tirer au sort${okOf(s)?' (2 cartes, en garder 1)':''}</button><div class="pick" id="${s}pick"></div></div>`}).join('');
+    wireOther()};
+  const draw=s=>{const t=typeFor(s),ph=+$('ph').value;if(!t)return;
+    const own=ownedRw(b.id);const other=s==='a'?'b':'a';const ov=$(other+'rw');if(ov&&ov.value&&ov.value!=='__autre')own.add(norm(ov.value));
+    const pool=CAT.filter(c=>c.t===t&&(t!=='honneur'||c.ph===ph)&&!own.has(norm(c.nom)));
+    const out=$(s+'pick');if(!pool.length){out.innerHTML='<p class="err">Plus aucune carte disponible dans cette pile.</p>';return}
+    const got=shuffle(pool).slice(0,okOf(s)?2:1);
+    const setV=n=>{$(s+'rw').value=n;$(s+'rwx').style.display='none';out.innerHTML=`<p class="ok">Carte gardée : ${esc(n)}</p>`};
+    if(got.length===1){setV(got[0].nom);return}
+    out.innerHTML='<p style="margin:6px 0 4px;font-size:14px">Choisissez la carte à garder :</p>'+got.map((c,i)=>`<button type="button" class="pickc" data-i="${i}">${rwHtml(c.nom)}</button>`).join('');
+    out.querySelectorAll('.pickc').forEach(bt=>bt.onclick=()=>setV(got[+bt.dataset.i].nom))};
+  $('rwBox').addEventListener('click',e=>{const t=e.target.closest('[data-draw]');if(t)draw(t.dataset.draw)});
+  ['vi','apdv','bpdv','ph','aj','bj'].forEach(id=>$(id).addEventListener('change',renderRw));
+  ['apdv','bpdv'].forEach(id=>$(id).addEventListener('input',renderRw));
+  dlg.querySelectorAll('input[name=aok],input[name=bok]').forEach(i=>i.addEventListener('change',renderRw));
+  renderRw();
   armDelete(async()=>{await db.collection('batailles').doc(b.id).delete();if(b.match)try{await db.collection('matchs').doc(b.match).update({statut:'prevu'})}catch(e){}});
 }
 
@@ -527,11 +558,16 @@ function playerForm(p){const isNew=!p;p=p||{};
   <div class="two"><div class="f"><label for="pf">Faction</label><select id="pf" name="faction">${facOpts(p.faction)}</select></div>
   <div class="f"><label for="pw">Seigneur de guerre</label><input id="pw" name="warlord" value="${esc(p.warlord||'')}"></div></div>
   <div class="f"><label for="pfo">Nom de la force / bande / compagnie</label><input id="pfo" name="force" value="${esc(p.force||'')}"></div>
-  <div class="f"><span style="font-weight:600;font-size:15px">Reliques</span><div class="rlist" id="rlist">${relChecks(p)}</div><label for="pr" class="muted" style="font-size:14px;font-weight:400">Autres reliques (une par ligne)</label><textarea id="pr" name="reliques" style="min-height:60px">${esc(relOther(p))}</textarea></div>
+  <div class="f"><span style="font-weight:600;font-size:15px">Reliques</span><div class="rlist" id="rlist">${relChecks(p)}</div><button type="button" class="btn" id="relDraw" style="margin-top:6px">🎲 Tirer une relique de son alliance</button><p id="rmsg" style="margin:4px 0;font-size:14px"></p><label for="pr" class="muted" style="font-size:14px;font-weight:400">Autres reliques (une par ligne)</label><textarea id="pr" name="reliques" style="min-height:60px">${esc(relOther(p))}</textarea></div>
   <div class="f"><label for="pno">Notes de lore</label><textarea id="pno" name="notes">${esc(p.notes||'')}</textarea></div>${foot(!isNew)}`,
   async fd=>{const nom=(fd.get('nom')||'').trim();if(!nom)return 'Le nom est obligatoire.';
     const d={nom,alliance:fd.get('alliance'),faction:(fd.get('faction')||'').trim(),warlord:(fd.get('warlord')||'').trim(),force:(fd.get('force')||'').trim(),reliques:[...fd.getAll('rel'),...(fd.get('reliques')||'').split('\n').map(x=>x.trim()).filter(Boolean)].join('\n'),notes:fd.get('notes')||''};
     await (isNew?db.collection('joueurs').doc():db.collection('joueurs').doc(p.id)).set(d)});
+  $('relDraw').onclick=()=>{const al=$('pa').value;const own=ownedRel(p.id);dlg.querySelectorAll('input[name=rel]:checked').forEach(i=>own.add(norm(i.value)));
+    const pool=CAT.filter(c=>c.t==='relique'&&c.al===al&&!own.has(norm(c.nom)));
+    if(!pool.length){$('rmsg').textContent='Plus aucune relique disponible pour cette alliance.';return}
+    const c=shuffle(pool)[0];const box=[...dlg.querySelectorAll('input[name=rel]')].find(i=>norm(i.value)===norm(c.nom));if(box)box.checked=true;
+    $('rmsg').textContent='Relique tirée : '+c.nom+' (pense à enregistrer).'};
   $('pa').addEventListener('change',()=>{const keep=[...dlg.querySelectorAll('input[name=rel]:checked')].map(i=>i.value).join('\n');$('rlist').innerHTML=relChecks({reliques:keep},$('pa').value)});
   armDelete(()=>db.collection('joueurs').doc(p.id).delete());
 }
