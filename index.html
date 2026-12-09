@@ -283,8 +283,7 @@ function renderCatalogue(){
 }
 
 const sideRw=(b,s)=>{const d=b[s]||{};if('rw' in d)return d.rw||'';return b.v===s?(b.hon||''):(b.v&&b.v!=='nul'?(b.tal||''):'')};
-const ownedRw=exceptId=>{const o=new Set();for(const b of S.b){if(b.id===exceptId)continue;for(const s of['a','b']){const r=sideRw(b,s);if(r)o.add(norm(r))}}return o};
-const ownedRel=exceptPid=>{const o=new Set();for(const p of S.j){if(p.id===exceptPid)continue;relList(p).forEach(n=>o.add(norm(n)))}return o};
+const ownedRw=(exceptId,pid)=>{const o=new Set();for(const b of S.b){if(b.id===exceptId)continue;for(const s of['a','b']){if(b[s]?.j!==pid)continue;const r=sideRw(b,s);if(r)o.add(norm(r))}}return o};
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function stats(){
   const st={};AK.forEach(k=>st[k]={bat:0,v:0,int:0,pb:0,pv:0,pi:0});
@@ -531,9 +530,9 @@ function battleForm(b,match,pre){
       <button type="button" class="btn" data-draw="${s}">🎲 Tirer au sort${okOf(s)?' (2 cartes, en garder 1)':''}</button><div class="pick" id="${s}pick"></div></div>`}).join('');
     wireOther()};
   const draw=s=>{const t=typeFor(s),ph=+$('ph').value;if(!t)return;
-    const own=ownedRw(b.id);const other=s==='a'?'b':'a';const ov=$(other+'rw');if(ov&&ov.value&&ov.value!=='__autre')own.add(norm(ov.value));
+    const own=ownedRw(b.id,$(s+'j').value);
     const pool=CAT.filter(c=>c.t===t&&(t!=='honneur'||c.ph===ph)&&!own.has(norm(c.nom)));
-    const out=$(s+'pick');if(!pool.length){out.innerHTML='<p class="err">Plus aucune carte disponible dans cette pile.</p>';return}
+    const out=$(s+'pick');if(!pool.length){out.innerHTML='<p class="err">Ce joueur a déjà toutes les cartes de cette pile.</p>';return}
     const got=shuffle(pool).slice(0,okOf(s)?2:1);
     const setV=n=>{$(s+'rw').value=n;$(s+'rwx').style.display='none';out.innerHTML=`<p class="ok">Carte gardée : ${esc(n)}</p>`};
     if(got.length===1){setV(got[0].nom);return}
@@ -563,9 +562,9 @@ function playerForm(p){const isNew=!p;p=p||{};
   async fd=>{const nom=(fd.get('nom')||'').trim();if(!nom)return 'Le nom est obligatoire.';
     const d={nom,alliance:fd.get('alliance'),faction:(fd.get('faction')||'').trim(),warlord:(fd.get('warlord')||'').trim(),force:(fd.get('force')||'').trim(),reliques:[...fd.getAll('rel'),...(fd.get('reliques')||'').split('\n').map(x=>x.trim()).filter(Boolean)].join('\n'),notes:fd.get('notes')||''};
     await (isNew?db.collection('joueurs').doc():db.collection('joueurs').doc(p.id)).set(d)});
-  $('relDraw').onclick=()=>{const al=$('pa').value;const own=ownedRel(p.id);dlg.querySelectorAll('input[name=rel]:checked').forEach(i=>own.add(norm(i.value)));
+  $('relDraw').onclick=()=>{const al=$('pa').value;const own=new Set();dlg.querySelectorAll('input[name=rel]:checked').forEach(i=>own.add(norm(i.value)));
     const pool=CAT.filter(c=>c.t==='relique'&&c.al===al&&!own.has(norm(c.nom)));
-    if(!pool.length){$('rmsg').textContent='Plus aucune relique disponible pour cette alliance.';return}
+    if(!pool.length){$('rmsg').textContent='Ce joueur a déjà toutes les reliques de son alliance.';return}
     const c=shuffle(pool)[0];const box=[...dlg.querySelectorAll('input[name=rel]')].find(i=>norm(i.value)===norm(c.nom));if(box)box.checked=true;
     $('rmsg').textContent='Relique tirée : '+c.nom+' (pense à enregistrer).'};
   $('pa').addEventListener('change',()=>{const keep=[...dlg.querySelectorAll('input[name=rel]:checked')].map(i=>i.value).join('\n');$('rlist').innerHTML=relChecks({reliques:keep},$('pa').value)});
