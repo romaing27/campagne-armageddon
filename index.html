@@ -229,7 +229,7 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .ov{position:fixed;inset:0;background:rgb(0 0 0/.55);display:none;align-items:flex-start;justify-content:center;z-index:20;overflow-y:auto;padding:16px}
 .ov.on{display:flex}
 .dlg{background:var(--card);width:min(640px,100%);border-radius:6px;padding:18px;border-top:6px solid var(--lava)}
-.dlg h2{font-size:28px;margin-bottom:10px}
+.dlg:focus{outline:none}.dlg h2{font-size:28px;margin-bottom:10px}
 .f{display:grid;gap:4px;margin-bottom:12px}.f label{font-weight:600;font-size:15px}
 .f input,.f select,.f textarea{min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:4px;background:var(--bg);width:100%}
 .f textarea{min-height:90px;resize:vertical}
@@ -567,7 +567,7 @@ function endLive(){const g=S.p.find(x=>x.id===cur);if(!g)return;const ta=tot(g,'
 
 /* ---------- formulaires ---------- */
 const ov=$('ov'),dlg=$('dlg');let onSave=null;
-function open(html,save){dlg.innerHTML=html;onSave=save;ov.classList.add('on');enhanceInt();dlg.querySelector('input,select,textarea')?.focus()}
+function open(html,save){dlg.innerHTML=html;onSave=save;ov.classList.add('on');enhanceInt();ov.scrollTop=0;dlg.setAttribute('tabindex','-1');dlg.focus({preventScroll:true})}
 function close(){ov.classList.remove('on');dlg.innerHTML='';onSave=null}
 ov.addEventListener('click',e=>{if(e.target===ov)close()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('on'))close()});
