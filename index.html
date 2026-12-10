@@ -988,13 +988,14 @@ function exportJson(){
   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
   const a=document.createElement('a');a.href=url;a.download='armageddon-sauvegarde-'+today()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
+const isSeedM=m=>('matchs/'+m.id) in SEED;
 function resetForm(){
-  open(`<h2>Remettre la campagne à zéro</h2><p>Supprime toutes les batailles (${S.b.length}) et les parties en direct (${S.p.length}), ${(n=>n?`supprime ${n>1?'les '+n+' matchs générés':'le match généré'} automatiquement, `:'')(S.m.filter(m=>m.auto).length)}remet les autres matchs à jouer, efface les reliques gagnées et remet les phases à leur état de départ. Les joueurs (alliance, faction, notes) sont gardés.</p>
+  open(`<h2>Remettre la campagne à zéro</h2><p>Supprime toutes les batailles (${S.b.length}) et les parties en direct (${S.p.length}), ${(n=>n?`supprime ${n>1?'les '+n+' matchs ajoutés':'le match ajouté'} en cours de campagne, `:'')(S.m.filter(m=>!isSeedM(m)).length)}remet les ${S.m.filter(isSeedM).length} matchs de départ à jouer, efface les reliques gagnées et remet les phases à leur état de départ. Les joueurs (alliance, faction, notes) sont gardés.</p>
   <p class="muted">Pense à exporter une sauvegarde avant.</p><div class="f"><label for="rz">Tape RESET pour confirmer</label><input id="rz" name="ok" autocomplete="off"></div>${foot(false)}`,
   async fd=>{if((fd.get('ok')||'').trim()!=='RESET')return 'Tape RESET en majuscules.';
     for(const b of S.b)await db.collection('batailles').doc(b.id).delete();
     for(const p of S.p)await db.collection('parties').doc(p.id).delete();
-    for(const m of S.m){if(m.auto)await db.collection('matchs').doc(m.id).delete();else await db.collection('matchs').doc(m.id).set({phase:m.phase,a:m.a,b:m.b,statut:'prevu',t:m.t||0})}
+    for(const m of S.m){if(!isSeedM(m))await db.collection('matchs').doc(m.id).delete();else await db.collection('matchs').doc(m.id).set({phase:m.phase,a:m.a,b:m.b,statut:'prevu',t:m.t||0})}
     for(const j of S.j)if(j.reliques||j.relTir)await db.collection('joueurs').doc(j.id).set(Object.fromEntries(Object.entries(j).filter(([k])=>k!=='id'&&k!=='relTir'&&k!=='reliques')));
     const ph=phases().map(x=>({...x,statut:x.n===1?'en cours':'à venir',controle:'',asc:'',pn:{lib:0,opp:0,pil:0},recap:'',rouverte:false}));
     await db.doc('campagne/config').update({phases:ph,phaseActive:1});setCur(null)});
