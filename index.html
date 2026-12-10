@@ -525,8 +525,8 @@ function toast(m){let t=$('toast');if(!t){t=document.createElement('div');t.id='
 function liveForm(mid){
   const ms=S.m.filter(m=>m.statut!=='joue'&&!S.p.some(x=>x.match===m.id&&x.statut!=='terminee'));
   open(`<h2>Nouvelle partie</h2>
-  <div class="f"><label for="lm">Match prévu (facultatif)</label><select id="lm" name="match"><option value="">— aucun —</option>${ms.map(m=>`<option value="${esc(m.id)}" ${m.id===mid?'selected':''}>${esc(pname(m.a))} contre ${esc(pname(m.b))} (phase ${m.phase})</option>`).join('')}</select></div>
-  <div class="f"><label for="lp">Phase</label><select id="lp" name="phase">${phOpts(active())}</select></div>
+  <div class="f"><label for="lm">Match prévu (facultatif)</label><select id="lm" name="match"><option value="">— aucun —</option>${ms.map(m=>`<option value="${esc(m.id)}" data-ph="${+m.phase||active()}" ${m.id===mid?'selected':''}>${esc(pname(m.a))} contre ${esc(pname(m.b))} (phase ${m.phase})</option>`).join('')}</select></div>
+  <input type="hidden" id="lp" name="phase" value="${active()}">
   ${['a','b'].map(s=>`<div class="box"><h3>Joueur ${s.toUpperCase()}</h3><div class="f"><label for="${s}j">Commandant</label><select id="${s}j" name="${s}j">${pOpts()}</select></div>
   <div class="f"><label for="${s}int">Intention</label><select id="${s}int" name="${s}int">${intOpts('',active(),'')}</select><input name="${s}intx" id="${s}intx" placeholder="Intention (texte libre)" style="display:none"></div></div>`).join('')}${foot(false)}`,
   async fd=>{const sd=s=>{let i=fd.get(s+'int');if(i==='__autre')i=(fd.get(s+'intx')||'').trim();return{j:fd.get(s+'j'),int:i||'',dispo:fd.get(s+'dispo')||''}};const A=sd('a'),B=sd('b');
@@ -543,7 +543,7 @@ function liveForm(mid){
   const refresh=s=>{$(s+'int').innerHTML=intOpts($(s+'j').value,+$('lp').value,'');sync(s)};
   for(const s of['a','b']){$(s+'j').onchange=()=>refresh(s);$(s+'int').onchange=()=>sync(s)}
   $('lp').onchange=()=>{refresh('a');refresh('b')};
-  const pick=()=>{const m=S.m.find(x=>x.id===$('lm').value);if(!m)return;$('aj').value=m.a;$('bj').value=m.b;$('lp').value=m.phase;refresh('a');refresh('b')};
+  const pick=()=>{const m=S.m.find(x=>x.id===$('lm').value);$('lp').value=m?(+m.phase||active()):active();$('lp').dispatchEvent(new Event('change'));if(!m)return;$('aj').value=m.a;$('bj').value=m.b;refresh('a');refresh('b')};
   $('lm').onchange=pick;pick();
 }
 function endLive(){const g=S.p.find(x=>x.id===cur);if(!g)return;const ta=tot(g,'a'),tb=tot(g,'b');
