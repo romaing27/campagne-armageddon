@@ -172,8 +172,14 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .dchips{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))}.dchip span{text-align:center;line-height:1.1;hyphens:manual;max-width:100%;font:600 clamp(10px,3vw,13px) 'Barlow Condensed',Barlow,sans-serif;overflow-wrap:break-word}.dchip{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:6px 4px;border:1.5px solid var(--line);border-radius:6px;background:none;color:inherit;font:600 11px Barlow;cursor:pointer;opacity:.7}
 .dchip.on{opacity:1;border-color:var(--lava);background:light-dark(#fff,#2f2a25);box-shadow:0 0 0 2px var(--lava) inset}
 .dhint{margin:2px 0;font-size:14px;padding:6px 10px;border-radius:4px;background:light-dark(#fde7d9,#3a2418)}
-.brief{display:grid;gap:2px;margin-top:6px}.brow{display:grid;grid-template-columns:78px 72px minmax(0,1fr);align-items:center;gap:6px;padding:4px 6px;border-radius:4px;font-size:13px;opacity:.55}
-.brow.mine{opacity:.85}.brow.on{opacity:1;background:light-dark(#fde7d9,#3a2418);outline:2px solid var(--lava)}.brow i{font-size:10px;margin:0 2px;color:var(--mute)}.brow b{font:700 15px "Barlow Condensed"}.bm,.bo{display:flex;align-items:center;flex-wrap:wrap}
+.brief{display:grid;gap:8px;margin-top:6px}.bhelp{margin:0;font-size:13px;color:var(--mute)}
+.bgrp{border:1.5px solid var(--line);border-radius:6px;overflow:hidden;opacity:.7}.bgrp.mine{opacity:1;border-color:var(--lava)}
+.bh{display:flex;flex-direction:column;gap:2px;padding:6px 10px;background:light-dark(#efeae2,#2a2521)}.bh small,.bo small{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.bh>span{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}.bd{display:inline-flex;align-items:center;gap:5px;font:600 15px "Barlow Condensed"}.bh i{font-size:12px;color:var(--mute)}
+.brow{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:8px;padding:6px 10px;border-top:1px solid var(--line);font-size:13px}
+.brow.on{background:light-dark(#fde7d9,#3a2418);box-shadow:inset 4px 0 0 var(--lava)}.brow b{font:700 16px "Barlow Condensed"}.ba{color:var(--mute)}
+.bo{display:flex;align-items:center;gap:2px;min-width:118px}.bo small{margin-right:4px}
+.bleg{display:flex;flex-wrap:wrap;gap:4px 10px;margin:0;font-size:12px;color:var(--mute)}.bleg span{display:inline-flex;align-items:center;gap:3px}
 .icard{position:relative;border:1.5px solid var(--line);border-left:6px solid var(--c);border-radius:6px;background:light-dark(#efeae2,#26221f);transition:opacity .15s}
 .icard{min-width:0}.icard.dim{opacity:.72}.icard.ro .icsel{cursor:default}.icard.ro:not(.on) .ick{visibility:hidden}.icard.dim:has(details[open]){opacity:1}.icard small,.icard b{overflow-wrap:anywhere}.icard.on{border-color:var(--c);background:light-dark(#fff,#2f2a25);box-shadow:0 0 0 2px var(--c) inset;opacity:1}
 .icsel{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:10px 40px 8px 12px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;min-height:52px}
@@ -573,8 +579,11 @@ const intSummary=n=>{const r=Object.entries(INTR).find(([k])=>norm(k)===norm(n))
   const act=(r[1].find(([q])=>/^Action|^Cible|^Champion|^Idole|^Artefact|^Présence|^Décompte|^Trophées/.test(q))||[''])[0];
   return{acc,act}};
 function briefHtml(al,ph,mine,opp){const rows=CHART[ph]?.[al];if(!rows)return '<p class="muted" style="font-size:13px">Briefing de cette phase pas encore dans l’appli : choisissez l’intention indiquée sur votre carte.</p>';
-  return `<div class="brief">`+rows.map(([m,br])=>{const rowOn=m.includes(mine);return br.map(([o,int],i)=>{const on=rowOn&&o.includes(opp);
-    return `<div class="brow${on?' on':''}${rowOn?' mine':''}"><span class="bm">${i===0?m.map(k=>dIcon(k,22)).join('<i>ou</i>'):''}</span><span class="bo">${o.map(k=>dIcon(k,20)).join('')}</span><b>${esc(int)}</b></div>`}).join('')}).join('')+`</div>`}
+  const nm=k=>dName(k).replace(/\u00AD/g,'');
+  return `<div class="brief"><p class="bhelp">Repérez votre disposition, puis celle de l’adversaire : l’intention à jouer est à droite.</p>`+rows.map(([m,br])=>{const rowOn=m.includes(mine);
+    return `<div class="bgrp${rowOn?' mine':''}"><div class="bh"><small>Si vous jouez</small><span>${m.map(k=>`<span class="bd">${dIcon(k,22)}${esc(nm(k))}</span>`).join('<i>ou</i>')}</span></div>`+
+    br.map(([o,int])=>{const on=rowOn&&o.includes(opp);return `<div class="brow${on?' on':''}"><span class="bo"><small>Contre</small>${o.map(k=>`<span title="${esc(nm(k))}">${dIcon(k,20)}</span>`).join('')}</span><span class="ba">→</span><b>${esc(int)}</b></div>`}).join('')+`</div>`}).join('')
+    +`<p class="bleg">${DISPO.map(([k])=>`<span>${dIcon(k,16)}${esc(nm(k))}</span>`).join('')}</p></div>`}
 function enhanceInt(){const sels=[...dlg.querySelectorAll('select[id$="int"]')];const redraw=[];
   sels.forEach(sel=>{if(sel.dataset.ipk)return;sel.dataset.ipk=1;sel.style.display='none';const s=sel.id[0],o=s==='a'?'b':'a';
     const hid=document.createElement('input');hid.type='hidden';hid.name=s+'dispo';hid.id=s+'dispo';hid.value=sel.dataset.dispo||'';
