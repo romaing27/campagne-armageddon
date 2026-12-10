@@ -248,6 +248,9 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .lcard{border:1.5px solid var(--line);border-radius:6px;overflow:hidden;background:light-dark(#f3efe8,#1c1916);margin-top:6px}.lhd{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;background:linear-gradient(90deg,color-mix(in srgb,var(--lava) 35%,transparent),transparent)}
 .lhd b{display:block;font:700 22px/1.05 "Barlow Condensed";text-transform:uppercase}.lhd small{font:600 12px ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;opacity:.85}.lrom{flex:none;border:2.5px solid currentColor;border-radius:4px;padding:0 8px;font:700 24px/1.3 "Barlow Condensed"}
 .lcard .itab{margin:10px 12px 0}.lr{padding:6px 12px 4px}.lr h4{margin:4px 0 2px;font:700 16px "Barlow Condensed";text-transform:uppercase;letter-spacing:.02em}.lr p{margin:0 0 6px;font-size:15px;line-height:1.4}
+.rwc{padding:0;overflow:hidden;border:1.5px solid var(--line);border-left:4px solid var(--c,var(--lava))}.rwc>p,.rwc>ul,.rwc>ol,.rwc>.rwb{margin:6px 12px}.rwc ul,.rwc ol{padding-left:22px;display:grid;gap:4px}.rwc .rwl{margin-bottom:0}
+.rwh{padding:8px 12px;background:linear-gradient(90deg,color-mix(in srgb,var(--c,var(--lava)) 30%,transparent),transparent)}.rwh b{display:block;font:700 20px/1.1 "Barlow Condensed";text-transform:uppercase}.rwh small{font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+.rwb{border:1px solid var(--line);border-radius:3px}.rwb span{display:inline-block;padding:1px 8px;background:light-dark(#2a2521,#ece8e1);color:light-dark(#fff,#1d1a17);font:700 13px "Barlow Condensed";text-transform:uppercase}.rwb p{margin:4px 8px 6px}.rwn{font-size:13px;font-style:italic;margin-bottom:10px!important}
 .cbr{border:1.5px solid var(--line);border-left:5px solid var(--c);border-radius:6px;padding:8px 12px;margin-bottom:8px}.cbr summary{cursor:pointer;font:700 18px "Barlow Condensed";min-height:32px}
 .chk{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600}.gpl{display:grid;gap:0}.gchk{border-bottom:1px solid var(--line)}.chk input{width:22px;height:22px}
 .acts{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:8px}
@@ -267,7 +270,7 @@ const INT={
  3:{lib:['Abattre leurs idoles','Reconquérir ce monde','Terrasser le tyran'],opp:['Montrer l’exemple','Cendres et décombres','Un vrai défi'],pil:['Effacer toute trace','Prendre des trophées','Extraction']}};
 const FAC={'Imperium':['Adepta Sororitas','Adeptus Custodes','Adeptus Mechanicus','Agents de l’Imperium','Astra Militarum','Black Templars','Blood Angels','Chevaliers Impériaux','Dark Angels','Deathwatch','Grey Knights','Space Marines','Space Wolves'],'Chaos':['Chevaliers du Chaos','Death Guard','Démons du Chaos','Emperor’s Children','Space Marines du Chaos','Thousand Sons','World Eaters'],'Xenos':['Aeldari','Cultes Genestealers','Drukhari','Ligues de Votann','Nécrons','Orks','T’au Empire','Tyranides']};
 const facOpts=sel=>{const all=Object.values(FAC).flat();return '<option value="">— à préciser —</option>'+(sel&&!all.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+Object.entries(FAC).map(([g,l])=>`<optgroup label="${g}">${l.map(f=>`<option ${f===sel?'selected':''}>${esc(f)}</option>`).join('')}</optgroup>`).join('')};
-const APP_VER='1.36',APP_DATE='10/12/2026';
+const APP_VER='1.37',APP_DATE='10/12/2026';
 for(const [i,t] of [['ver','v'+APP_VER],['ver2','Version '+APP_VER+' du '+APP_DATE]]){const e=document.getElementById(i);if(e)e.textContent=t}
 const S={cfg:null,j:[],b:[],m:[],p:[]};
 let db=null;
@@ -285,47 +288,53 @@ const obj=()=>S.cfg?.objectif||3;
 /* ---------- catalogue des récompenses (résumés des cartes de la campagne) ---------- */
 const PERS='Une figurine de Personnage',PERSX='Une figurine de Personnage (hors Héros épiques)';
 const CAT=[
- {t:'talent',nom:'Chef naturel',qui:PERS,effet:'Aura « Présence charismatique » : les unités amies à 9" ou moins (sauf celles sous leur demi-effectif) réussissent automatiquement leurs jets d’ébranlement.',bonus:['Seigneur de guerre','les unités amies à 9" ou moins ont aussi +1 en Cd.']},
- {t:'talent',nom:'Stratégie infaillible',qui:PERS,effet:'Vous commencez la bataille avec 1 PC.',bonus:['Seigneur de guerre','2 PC au lieu de 1.']},
- {t:'talent',nom:'Présence terrifiante',qui:PERS,effet:'Au début de la phase de Combat, choisissez une unité ennemie engagée avec cette unité : l’adversaire fait un jet d’ébranlement pour elle.',bonus:['Monstre/Véhicule','ce jet d’ébranlement subit −1.']},
- {t:'talent',nom:'Redéploiement tactique',qui:PERS,effet:'À l’étape Redéployer des unités, jusqu’à 3 unités amies peuvent être redéployées ou placées en réserve stratégique, sans compter dans la limite des réserves.'},
- {t:'talent',nom:'Trempés dans les combats',qui:PERS,effet:'L’unité peut tirer et déclarer une charge à un tour où elle a battu en retraite.',bonus:['Infanterie','elle peut aussi entreprendre une action ce tour-là.']},
- {t:'talent',nom:'Veinards',qui:PERS,effet:'Une fois par bataille, quand une unité ennemie attaque cette unité : Svln 4+ jusqu’à la fin de ces attaques.'},
- {t:'talent',nom:'Champion de la ligne de front',qui:PERS,effet:'Relance des jets de touche pour les attaques de cette unité contre une cible à 9" ou moins.'},
- {t:'talent',nom:'Diriger en première ligne',qui:PERS,effet:'L’unité a Éclaireurs 6".',bonus:['Monté','Éclaireurs 9" à la place.']},
- {t:'talent',nom:'Survivant né',qui:PERS,effet:'Insensible à la douleur 6+.',bonus:['Infanterie/Monté','Insensible à la douleur 5+ à la place.']},
- {t:'honneur',ph:1,nom:'Feu et fureur',qui:PERS,effet:'Les armes de tir de l’unité gagnent [Assaut] et [Lourd].',bonus:['Monstre/Véhicule','relance des jets de touche de 1 avec ses armes [Déflagration].']},
- {t:'honneur',ph:1,nom:'Tueur de rois',qui:PERS,effet:'Ses armes de mêlée gagnent [Précision] ; relance des jets de touche quand elle attaque une unité de Personnage.'},
- {t:'honneur',ph:1,nom:'Vétérans inébranlables',qui:PERS,effet:'+1 en CO tant que l’unité n’est pas ébranlée.',bonus:['Infanterie','relance des jets de commandement de l’unité.']},
- {t:'honneur',ph:1,nom:'Devoir impérissable',qui:PERS,effet:'En phase de Combat, après les attaques d’une unité ennemie contre cette unité : 1D6 par figurine détruite, chaque 5+ inflige 1 blessure mortelle à l’attaquant.',bonus:['Monstre','D3 blessures mortelles par 5+ au lieu d’une.']},
- {t:'honneur',ph:1,nom:'Rôdeur des ombres',qui:PERS,effet:'L’unité a Discrétion.'},
- {t:'honneur',ph:2,nom:'Spectre de ruine',qui:PERS,effet:'L’unité n’est visible que par les figurines ennemies à 18" ou moins.'},
- {t:'honneur',ph:2,nom:'Rapide comme le vent',qui:PERS,effet:'+2" de Mouvement pour l’unité.',bonus:['Monstre/Véhicule','+3" à la place.']},
- {t:'honneur',ph:2,nom:'Avide de combat',qui:PERS,effet:'Relance des jets de charge de l’unité.',bonus:['Monté','relance aussi des jets d’avance.']},
- {t:'honneur',ph:2,nom:'Combattant féroce',qui:PERS,effet:'Les armes de mêlée de l’unité ont [Touches soutenues 1].',bonus:['Monstre/Véhicule','[Fendoir 1] à la place.']},
- {t:'honneur',ph:2,nom:'Percer et brûler',qui:PERS,effet:'À votre phase de Tir, les armes de l’unité qui ciblent une unité ennemie à 18" ou moins ont [Ignore le couvert].'},
- {t:'honneur',ph:3,nom:'Voie de la Conquête',qui:'',effet:'Honneur de la phase 3, gagné d’office par le vainqueur. À la fin de la phase 3, l’alliance qui en a le plus prend le contrôle du lieu de la phase 3.'},
- {t:'relique',al:'pil',nom:'Cape des ombres',qui:PERSX,effet:'L’unité a Infiltrateurs.'},
- {t:'relique',al:'pil',nom:'Arme fatidique',qui:PERSX,effet:'Armes de mêlée +1 en PA et en D ; en phase de Combat, relance des jets de blessure.'},
- {t:'relique',al:'pil',nom:'Clairon du Maelström',qui:PERS,effet:'Les unités ennemies qui arrivent sur le champ de bataille ne peuvent pas être placées à 12" ou moins de la figurine.'},
- {t:'relique',al:'pil',nom:'Orbe de perturbation',qui:PERS,effet:'Aura « Agent de la discorde » : un stratagème adverse qui cible une unité ennemie à 12" ou moins coûte 1 PC de plus.'},
- {t:'relique',al:'pil',nom:'Champ téléporteur',qui:PERS,effet:'Une fois par bataille, à la fin de la phase de Tir adverse, si l’unité est non engagée et a été ciblée : retirez-la et placez-la en réserve stratégique ; elle aura Frappe en profondeur pour son prochain mouvement d’arrivée.'},
- {t:'relique',al:'opp',nom:'Bioniques améliorés',qui:PERS,effet:'À votre phase de Commandement, récupère jusqu’à D3 PV. La première fois qu’elle est détruite : à la fin de la phase, 1D6 (+2 si Infanterie ou Montée), sur 4+ elle revient au plus près, non engagée, avec 3 PV.'},
- {t:'relique',al:'opp',nom:'Téléporteur personnel',qui:PERS,effet:'L’unité a Frappe en profondeur ; une fois par bataille, le stratagème Arrivée précipitée lui coûte 0 PC.'},
- {t:'relique',al:'opp',nom:'Talisman temporel',qui:PERSX,effet:'L’unité a Combat en premier.'},
- {t:'relique',al:'opp',nom:'Ruinateur',qui:PERSX,effet:'Une fois par bataille, quand l’unité est choisie pour combattre : une arme de mêlée gagne [Blessures dévastatrices] et [À risque], et +moitié du numéro du round (arrondi au supérieur) en A et en F, jusqu’à la fin de la phase.'},
- {t:'relique',al:'opp',nom:'Projecteur de champ énergétique',qui:PERSX,effet:'Svln 5+ contre les tirs ; chaque 6 non modifié sur une sauvegarde contre un tir inflige 1 blessure mortelle à l’attaquant après ses attaques.'},
- {t:'relique',al:'lib',nom:'Lauriers stratégiques',qui:PERS,effet:'À votre phase de Commandement, si l’unité contrôle un objectif, faites un jet de commandement : réussite = +1 PC.'},
- {t:'relique',al:'lib',nom:'Lame du sacrifice',qui:PERSX,effet:'Quand l’unité est choisie pour combattre, la figurine peut perdre 1 à 3 PV ; pour chaque PV perdu, ses armes de mêlée ont +1 en A, F et PA jusqu’à la fin de la phase.'},
- {t:'relique',al:'lib',nom:'Armure de maître',qui:PERSX,effet:'Svln 4+ ; +1 en E, SV et PV.'},
- {t:'relique',al:'lib',nom:'Grenade vortex',qui:PERS,effet:'Une fois par bataille, en phase de Tir quand l’unité tire : choisissez une unité ennemie non engagée à 8" ou moins, jetez 3D6, chaque 2+ inflige D3 blessures mortelles ; puis jet de risque pour l’unité.'},
- {t:'relique',al:'lib',nom:'Le Tarot de l’Empereur',qui:PERS,effet:'Au début de votre première phase de Commandement : en Missions fixes, échangez une mission contre une autre ; en Missions tactiques, regardez les 3 cartes du dessus et remettez-les dans l’ordre voulu.'}];
+ {t:'talent',nom:'Chef naturel',qui:PERS,effet:"La figurine gagne l’aptitude Présence charismatique (Aura) : tant qu’une unité amie (hors unités en sous-effectif) est à 9\" ou moins, ses tests d’ébranlement sont réussis automatiquement.",bonus:["Seigneur de guerre", "tant qu’une unité amie est à 9\" ou moins de la figurine, elle a aussi +1 en Commandement."]},
+ {t:'talent',nom:'Stratégie infaillible',qui:PERS,effet:"Vous commencez la bataille avec 1 PC.",bonus:["Seigneur de guerre", "vous commencez avec 2 PC au lieu de 1."]},
+ {t:'talent',nom:'Présence terrifiante',qui:PERS,effet:"Au début de la phase de Combat, choisissez une unité ennemie engagée avec cette unité : votre adversaire doit faire un test d’ébranlement pour elle.",bonus:["Monstre/Véhicule", "ce test d’ébranlement subit −1."]},
+ {t:'talent',nom:'Redéploiement tactique',qui:PERS,effet:"À l’étape de redéploiement des unités, choisissez jusqu’à 3 unités amies et redéployez-les ou placez-les en réserve stratégique. Elles ne comptent pas dans la limite des réserves stratégiques."},
+ {t:'talent',nom:'Trempés dans les combats',qui:PERS,effet:"L’unité peut tirer et déclarer une charge pendant un tour où elle a fait un mouvement de repli.",bonus:["Infanterie", "l’unité peut aussi entreprendre une action pendant un tour où elle a fait un mouvement de repli."]},
+ {t:'talent',nom:'Veinards',qui:PERS,effet:"(Une fois par bataille) Quand les attaques d’une unité ennemie ciblent cette unité, la figurine peut utiliser cette amélioration : l’unité a une sauvegarde invulnérable de 4+ jusqu’à la fin de ces attaques."},
+ {t:'talent',nom:'Champion de la ligne de front',qui:PERS,effet:"Quand cette unité attaque avec des armes qui ciblent une unité à 9\" ou moins, vous pouvez relancer les jets de touche."},
+ {t:'talent',nom:'Diriger en première ligne',qui:PERS,effet:"L’unité a Éclaireurs 6\".",bonus:["Monté", "l’unité a Éclaireurs 9\" à la place."]},
+ {t:'talent',nom:'Survivant né',qui:PERS,effet:"La figurine a Insensible à la douleur 6+.",bonus:["Infanterie/Monté", "elle a Insensible à la douleur 5+ à la place."]},
+ {t:'honneur',ph:1,nom:'Feu et fureur',qui:PERS,effet:"Les armes de tir de l’unité ont [ASSAUT] et [LOURD].",bonus:["Monstre/Véhicule", "quand cette figurine attaque avec ses armes [DÉFLAGRATION], vous pouvez relancer les jets de touche de 1."]},
+ {t:'honneur',ph:1,nom:'Tueur de rois',qui:PERS,effet:"Les armes de mêlée de la figurine ont [PRÉCISION].\nQuand cette figurine attaque une unité de PERSONNAGE, vous pouvez relancer les jets de touche."},
+ {t:'honneur',ph:1,nom:'Vétérans inébranlables',qui:PERS,effet:"Tant que l’unité n’est pas ébranlée, elle a +1 en CO.",bonus:["Infanterie", "vous pouvez relancer les tests de Commandement de son unité."]},
+ {t:'honneur',ph:1,nom:'Devoir impérissable',qui:PERS,effet:"En phase de Combat, quand une unité ennemie qui a ciblé cette unité a résolu ses attaques, lancez 1D6 par figurine de cette unité détruite par ces attaques : pour chaque 5+, l’unité attaquante subit 1 blessure mortelle.",bonus:["Monstre", "l’unité attaquante subit D3 blessures mortelles par 5+ à la place."]},
+ {t:'honneur',ph:1,nom:'Rôdeur des ombres',qui:PERS,effet:"L’unité a Discrétion."},
+ {t:'honneur',ph:2,nom:'Spectre de ruine',qui:PERS,effet:"L’unité n’est pas visible des figurines ennemies, sauf si elles sont à 18\" ou moins."},
+ {t:'honneur',ph:2,nom:'Rapide comme le vent',qui:PERS,effet:"L’unité a +2\" en Mouvement.",bonus:["Monstre/Véhicule", "l’unité a +3\" en Mouvement à la place."]},
+ {t:'honneur',ph:2,nom:'Avide de combat',qui:PERS,effet:"Vous pouvez relancer les jets de charge de l’unité.",bonus:["Monté", "vous pouvez aussi relancer ses jets d’avance."]},
+ {t:'honneur',ph:2,nom:'Combattant féroce',qui:PERS,effet:"Les armes de mêlée de l’unité ont [TOUCHES SOUTENUES 1].",bonus:["Monstre/Véhicule", "les armes de mêlée de la figurine ont aussi [FENDOIR 1]."]},
+ {t:'honneur',ph:2,nom:'Percer et brûler',qui:PERS,effet:"À votre phase de Tir, quand cette unité attaque une unité ennemie à 18\" ou moins, ses armes ont [IGNORE LE COUVERT]."},
+ {t:'honneur',ph:3,nom:'Voie de la Conquête',qui:'',effet:"Fin de la phase de campagne : à la fin de la phase 3, l’alliance qui a le plus d’honneurs de bataille de phase 3 prend le contrôle du lieu de la phase 3."},
+ {t:'relique',al:'pil',nom:'Cape des ombres',qui:PERSX,effet:"L’unité a Infiltrateurs."},
+ {t:'relique',al:'pil',nom:'Arme fatidique',qui:PERSX,effet:"Les armes de mêlée de la figurine ont +1 en PA et en Dégâts.\nEn phase de Combat, quand cette figurine attaque, vous pouvez relancer les jets de blessure."},
+ {t:'relique',al:'pil',nom:'Clairon du Maelström',qui:PERS,effet:"Les unités ennemies qui font un mouvement d’arrivée ne peuvent pas être placées à 12\" ou moins de cette figurine."},
+ {t:'relique',al:'pil',nom:'Orbe de perturbation',qui:PERS,effet:"La figurine gagne l’aptitude Agent de la discorde (Aura) : quand un stratagème adverse cible une unité ennemie à 12\" ou moins de cette figurine, il coûte 1 PC de plus pour cette utilisation."},
+ {t:'relique',al:'pil',nom:'Champ téléporteur',qui:PERS,effet:"(Une fois par bataille) À la fin de la phase de Tir adverse, si l’unité n’est pas engagée et a été ciblée par au moins une attaque pendant cette phase, vous pouvez la retirer du champ de bataille et la placer en réserve stratégique. Lors de son prochain mouvement d’arrivée, elle a Frappe en profondeur jusqu’à la fin de ce mouvement."},
+ {t:'relique',al:'opp',nom:'Bioniques améliorés',qui:PERS,effet:"À votre phase de Commandement, la figurine récupère jusqu’à D3 PV perdus.\nLa première fois qu’elle est détruite, retirez-la ; à la fin de la phase, lancez 1D6 (+2 si c’est une figurine d’INFANTERIE ou MONTÉE) : sur 4+, replacez-la au plus près de l’endroit où elle a été détruite, non engagée, avec 3 PV restants."},
+ {t:'relique',al:'opp',nom:'Téléporteur personnel',qui:PERS,effet:"L’unité a Frappe en profondeur.\n(Une fois par bataille) Vous pouvez cibler cette unité avec le stratagème Arrivée précipitée pour 0 PC."},
+ {t:'relique',al:'opp',nom:'Talisman temporel',qui:PERSX,effet:"L’unité a Combat en premier."},
+ {t:'relique',al:'opp',nom:'Ruinateur',qui:PERSX,effet:"(Une fois par bataille) Quand l’unité est choisie pour combattre, la figurine peut utiliser cette relique : choisissez une de ses armes de mêlée. Jusqu’à la fin de la phase, cette arme gagne [BLESSURES DÉVASTATRICES] et [DANGEREUSE], et ajoute la moitié du numéro du round de bataille (arrondie au supérieur) à ses A et à sa F."},
+ {t:'relique',al:'opp',nom:'Projecteur de champ énergétique',qui:PERSX,effet:"L’unité a une sauvegarde invulnérable de 5+ contre les attaques de tir.\nQuand l’unité est la cible d’attaques de tir, chaque jet de sauvegarde de 6 non modifié inflige 1 blessure mortelle à l’unité attaquante, une fois ses attaques résolues."},
+ {t:'relique',al:'lib',nom:'Lauriers stratégiques',qui:PERS,effet:"À votre phase de Commandement, si l’unité contrôle un objectif, faites un test de Commandement pour elle : s’il est réussi, vous gagnez 1 PC."},
+ {t:'relique',al:'lib',nom:'Lame du sacrifice',qui:PERSX,effet:"Quand l’unité est choisie pour combattre, la figurine peut canaliser son âme : elle perd 1, 2 ou 3 PV (pas plus qu’il ne lui en reste). Jusqu’à la fin de la phase, pour chaque PV perdu ainsi, ses armes de mêlée ont +1 en A, en F et en PA."},
+ {t:'relique',al:'lib',nom:'Armure de maître',qui:PERSX,effet:"La figurine a une sauvegarde invulnérable de 4+.\nLa figurine a +1 en Endurance, en Sauvegarde et en PV."},
+ {t:'relique',al:'lib',nom:'Grenade vortex',qui:PERS,effet:"(Une fois par bataille) À votre phase de Tir, quand l’unité est choisie pour tirer, elle peut utiliser cette relique :\n1. Choisissez une unité ennemie non engagée à 8\" ou moins de la figurine.\n2. Lancez 3D6 : pour chaque 2+, l’unité ennemie subit D3 blessures mortelles.\n3. Faites un jet de risque pour votre unité."},
+ {t:'relique',al:'lib',nom:'Le Tarot de l’Empereur',qui:PERS,effet:"Au début de votre première phase de Commandement :\nEn Missions fixes : vous pouvez défausser une de vos Missions fixes et la remplacer par une autre de votre choix.\nEn Missions tactiques : regardez les 3 cartes du dessus de votre paquet de Missions tactiques, puis remettez-les face cachée dans l’ordre de votre choix."}];
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,"'").trim();
 const catFind=n=>CAT.find(c=>norm(c.nom)===norm(n));
 const TYP={talent:'Talent de bataille',honneur:'Honneur de bataille',relique:'Relique'};
 function rwHtml(nom,ctx){const c=catFind(nom);
-  return `<div class="rw"><b>${esc(c?c.nom:nom)}</b>${ctx?` <span class="muted">· ${esc(ctx)}</span>`:''}
-  ${c?`<p>${esc(c.effet)}</p>${c.bonus?`<p><b>Bonus ${esc(c.bonus[0])} :</b> ${esc(c.bonus[1])}</p>`:''}${c.qui?`<p class="muted">${esc(c.qui)}</p>`:''}`:'<p class="muted">Pas encore dans le catalogue.</p>'}</div>`}
+  if(!c)return `<div class="rw"><b>${esc(nom)}</b>${ctx?` <span class="muted">· ${esc(ctx)}</span>`:''}<p class="muted">Pas encore dans le catalogue.</p></div>`;
+  const TY={talent:'Talent de bataille',honneur:'Honneur de bataille',relique:'Relique'+(c.al&&AL[c.al]?' des '+AL[c.al].n:'')};
+  const lines=String(c.effet).split('\n');const list=lines.length>1;
+  const head=list&&/:$/.test(lines[0])?lines.shift():'';const num=lines.some(l=>/^\d\./.test(l));const body=(head?`<p>${esc(head)}</p>`:'')+(lines.length>1?`<${num?'ol':'ul'}>${lines.map(l=>`<li>${esc(l.replace(/^\d\.\s*/,''))}</li>`).join('')}</${num?'ol':'ul'}>`:`<p>${esc(lines[0])}</p>`);
+  return `<div class="rw rwc"><div class="rwh"><b>${esc(c.nom)}</b><small>${TY[c.t]||''}${c.ph?' · phase '+c.ph:''}${ctx?' · '+esc(ctx):''}</small></div>
+  ${c.qui?`<p><b>Qui&nbsp;:</b> ${esc(c.qui)}.</p>`:''}<p class="rwl"><b>Effet&nbsp;:</b></p>${body}
+  ${c.bonus?`<div class="rwb"><span>Effet bonus · ${esc(c.bonus[0])}</span><p>Si cette amélioration est donnée à une figurine ${esc(c.bonus[0].toLowerCase().replace('/',' ou '))} : ${esc(c.bonus[1])}</p></div>`:''}
+  ${c.t==='honneur'&&c.ph<3?`<p class="muted rwn">Fin de la phase ${c.ph} : l’alliance qui a le plus d’honneurs de phase ${c.ph} prend le contrôle du lieu de cette phase.</p>`:''}</div>`}
 function rwSelect(id,name,type,sel){
   const list=CAT.filter(c=>c.t===type);const known=!sel||catFind(sel);
   const groups=type==='honneur'?[...new Set(list.map(c=>c.ph))].map(ph=>[`Phase ${ph}`,list.filter(c=>c.ph===ph)]):[[TYP[type],list]];
