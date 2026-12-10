@@ -256,7 +256,7 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .rwb{border:1px solid var(--line);border-radius:3px}.rwb span{display:inline-block;padding:1px 8px;background:var(--ld14);color:var(--ld15);font:700 13px "Barlow Condensed";text-transform:uppercase}.rwb p{margin:4px 8px 6px}.rwn{font-size:13px;font-style:italic;margin-bottom:10px!important}
 .kwb{color:var(--lava);font-weight:700}.kwu{font:700 1.05em/1 "Barlow Condensed",sans-serif;letter-spacing:.02em}
 .cbr{border:1.5px solid var(--line);border-left:5px solid var(--c);border-radius:6px;padding:8px 12px;margin-bottom:8px}.cbr summary{cursor:pointer;font:700 18px "Barlow Condensed";min-height:32px}
-.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600}.gpl{display:grid;gap:0}.gchk{border-bottom:1px solid var(--line)}.chk input{width:22px;height:22px}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600}.gpl{display:grid;gap:0}.gprog{display:grid;gap:4px;margin:10px 0 4px}.gprog span{border-left:4px solid var(--c);padding:2px 8px;font-size:14px}.gchk{border-bottom:1px solid var(--line)}.chk input{width:22px;height:22px}
 .acts{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:8px}
 .err{color:var(--lava);font-weight:600}
 @media(max-width:560px){.two{grid-template-columns:1fr}}
@@ -274,7 +274,7 @@ const INT={
  3:{lib:['Abattre leurs idoles','Reconquérir ce monde','Terrasser le tyran'],opp:['Montrer l’exemple','Cendres et décombres','Un vrai défi'],pil:['Effacer toute trace','Prendre des trophées','Extraction']}};
 const FAC={'Imperium':['Adepta Sororitas','Adeptus Custodes','Adeptus Mechanicus','Agents de l’Imperium','Astra Militarum','Black Templars','Blood Angels','Chevaliers Impériaux','Dark Angels','Deathwatch','Grey Knights','Space Marines','Space Wolves'],'Chaos':['Chevaliers du Chaos','Death Guard','Démons du Chaos','Emperor’s Children','Space Marines du Chaos','Thousand Sons','World Eaters'],'Xenos':['Aeldari','Cultes Genestealers','Drukhari','Ligues de Votann','Nécrons','Orks','T’au Empire','Tyranides']};
 const facOpts=sel=>{const all=Object.values(FAC).flat();return '<option value="">— à préciser —</option>'+(sel&&!all.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+Object.entries(FAC).map(([g,l])=>`<optgroup label="${g}">${l.map(f=>`<option ${f===sel?'selected':''}>${esc(f)}</option>`).join('')}</optgroup>`).join('')};
-const APP_VER='1.51',APP_DATE='10/12/2026';
+const APP_VER='1.52',APP_DATE='10/12/2026';
 for(const [i,t] of [['ver','v'+APP_VER],['ver2','Version '+APP_VER+' du '+APP_DATE]]){const e=document.getElementById(i);if(e)e.textContent=t}
 const S={cfg:null,j:[],b:[],m:[],p:[]};
 let db=null;
@@ -512,7 +512,7 @@ function phaseScore(n){
     if(b.v===s){P[A].tot++;if(b.phase===n)P[A].v++}if(b.phase===n){P[A].i+=iaOf(d);seen.add(A)}}seen.forEach(A=>P[A].b++)}
   const mv=Math.max(...AK.map(k=>P[k].v));let lead=mv>0?AK.filter(k=>P[k].v===mv):[];
   if(lead.length>1){const mt=Math.max(...lead.map(k=>P[k].tot));lead=lead.filter(k=>P[k].tot===mt)}
-  const mi=Math.max(...AK.map(k=>P[k].i));const asc=mi>0?AK.filter(k=>P[k].i===mi):[];
+  const mi=Math.max(...AK.map(k=>P[k].i));const asc=AK.filter(k=>P[k].i===mi);
   return{P,lead,asc};
 }
 const iaPlayerPhase=(pid,n,exceptId)=>S.b.filter(b=>b.phase===n&&b.id!==exceptId).reduce((t,b)=>t+['a','b'].reduce((u,s)=>u+(b[s]?.j===pid?iaOf(b[s]):0),0),0);
@@ -634,8 +634,7 @@ function liveSide(g,s,r){const d=g[s]||{};const A=pal(d.j);const t=tot(g,s);cons
   <div class="row"><b style="font:700 17px 'Barlow Condensed'">Points de commandement</b><div class="step"><button type="button" aria-label="Retirer 1 PC" data-act="inc" data-s="${s}" data-f="cp" data-v="-1">−</button><b>${+g.sc?.[s]?.cp||0}</b><button type="button" aria-label="Ajouter 1 PC" data-act="inc" data-s="${s}" data-f="cp" data-v="1">+</button></div></div>
   ${d.dispo?'':`<div class="ldisp"><div class="dlab">Disposition des forces de ${esc(pname(d.j))}</div><div class="dchips">${DISPO.map(([k,n])=>`<button type="button" class="dchip" data-act="ldispo" data-s="${s}" data-d="${k}">${dIcon(k)}<span>${n}</span></button>`).join('')}</div></div>`}
   <div class="sect"><span>Intention · ${esc(d.int||(!d.dispo?'choisissez la disposition':!g[s==='a'?'b':'a']?.dispo?'en attente de l’adversaire':'non déterminée'))}</span><span>${t.p} / ${CAP.game} PdV</span></div>${intRules(d.int)?`<details class="intd live" data-k="${s}" ${openIntr.has(s)?'open':''}><summary>Règles de l’intention</summary>${intRules(d.int)}</details>`:''}${stp('p',lbl)}${chips('p')}
-  <div class="sect"><span>Missions secondaires</span><span>${t.s} / ${CAP.game} PdV</span></div>${smode}${secs}
-  <label class="brt"><input type="checkbox" data-act="br" data-s="${s}" ${g.sc?.[s]?.br?'checked':''}> Armée Parée au Combat (peinte) <b>+${CAP.br} PdV</b></label></article>`}
+  <div class="sect"><span>Missions secondaires</span><span>${t.s} / ${CAP.game} PdV</span></div>${smode}${secs}</article>`}
 let wq=Promise.resolve();const openIntr=new Set();
 document.addEventListener('toggle',e=>{const d=e.target;if(d.matches?.('details.intd.live'))d.open?openIntr.add(d.dataset.k):openIntr.delete(d.dataset.k)},true);
 function liveWrite(patch){const id=cur;db.collection('parties').doc(id).update(patch).catch(e=>{const z=$('sync');if(z)z.textContent='Dernière modification non enregistrée ('+(e?.code||'erreur')+').'})}
@@ -908,47 +907,50 @@ function mmStats(n){const g={},fp={},fc={},apc={};const add=(o,a,b)=>{o[a]=o[a]|
   for(const x of games){if(!x.a||!x.b)continue;add(fc,x.a,x.b);add(fc,x.b,x.a);if(x.ph!==n)continue;g[x.a]=(g[x.a]||0)+1;g[x.b]=(g[x.b]||0)+1;add(fp,x.a,x.b);add(fp,x.b,x.a);
     const k=[pal(x.a),pal(x.b)].sort().join('-');apc[k]=(apc[k]||0)+1}
   const pend=new Set(S.m.filter(m=>m.statut!=='joue'&&+m.phase===n).flatMap(m=>[m.a,m.b]));return{g,fp,fc,apc,pend}}
-function mmPair(n,present,Q){const st=mmStats(n);
-  const pool=S.j.filter(p=>present.has(p.id)&&AL[p.alliance]&&(st.g[p.id]||0)<Q&&!st.pend.has(p.id));
-  const cost=(a,b,apc)=>(st.fp[a.id]?.[b.id]||0)*100+(st.fc[a.id]?.[b.id]||0)*10+(apc[[a.alliance,b.alliance].sort().join('-')]||0)*4+Math.abs((st.g[a.id]||0)-(st.g[b.id]||0))*3;
+function mmPair(n,present,T){const st=mmStats(n);const ac={};for(const k of AK)ac[k]=0;
+  for(const [k,v] of Object.entries(st.apc))for(const al of k.split('-'))ac[al]=(ac[al]||0)+v;
+  const pool=S.j.filter(p=>present.has(p.id)&&AL[p.alliance]&&!st.pend.has(p.id));
+  const cost=(a,b)=>(st.fp[a.id]?.[b.id]||0)*100+(st.fc[a.id]?.[b.id]||0)*10+((st.g[a.id]||0)+(st.g[b.id]||0))*6;
   let best=null;
-  for(let t=0;t<400;t++){const apc={...st.apc};const left=pool.map(p=>({p,r:Math.random()})).sort((x,y)=>(st.g[x.p.id]||0)-(st.g[y.p.id]||0)||x.r-y.r).map(x=>x.p);
-    const pairs=[];let sc=0;
-    while(left.length){const a=left.shift();const opts=left.filter(b=>b.alliance!==a.alliance);if(!opts.length)continue;
-      const b=opts.map(b=>({b,c:cost(a,b,apc)+Math.random()*2})).sort((x,y)=>x.c-y.c)[0].b;left.splice(left.indexOf(b),1);
-      sc+=cost(a,b,apc);const k=[a.alliance,b.alliance].sort().join('-');apc[k]=(apc[k]||0)+1;pairs.push([a.id,b.id])}
-    const used=new Set(pairs.flat());const rest=pool.filter(p=>!used.has(p.id));
-    sc+=rest.reduce((t,p)=>t+1000+(Q-(st.g[p.id]||0))*50,0);
-    if(!best||sc<best.sc)best={sc,pairs,rest:rest.map(p=>p.id)}}
-  return {...(best||{pairs:[],rest:[]}),st,Q,done:S.j.filter(p=>AL[p.alliance]&&(st.g[p.id]||0)>=Q).map(p=>p.id),busy:[...st.pend]}}
-function genForm(){let n=active(),q=quotaOf(active()),present=new Set(S.j.filter(p=>AL[p.alliance]).map(p=>p.id)),res=null;
+  for(let t=0;t<400;t++){const c={...ac},used=new Set(),pairs=[];let sc=0;
+    for(;;){const need=AK.filter(k=>c[k]<T);if(!need.length)break;
+      const opts=[];for(const a of pool)for(const b of pool){if(a.id>=b.id||a.alliance===b.alliance||used.has(a.id)||used.has(b.id))continue;
+        const help=(c[a.alliance]<T)+(c[b.alliance]<T);if(!help)continue;opts.push({a,b,v:cost(a,b)-help*40+Math.random()*8})}
+      if(!opts.length)break;opts.sort((x,y)=>x.v-y.v);const o=opts[0];used.add(o.a.id);used.add(o.b.id);c[o.a.alliance]++;c[o.b.alliance]++;pairs.push([o.a.id,o.b.id]);sc+=o.v}
+    const miss=AK.reduce((s2,k)=>s2+Math.max(0,T-c[k]),0);sc+=miss*500+pairs.length*20;
+    if(!best||sc<best.sc)best={sc,pairs,c}}
+  const r=best||{pairs:[],c:ac};const used=new Set(r.pairs.flat());
+  return {pairs:r.pairs,after:r.c,before:ac,st,T,rest:pool.filter(p=>!used.has(p.id)).map(p=>p.id),busy:[...st.pend]}}
+function genForm(){let n=active(),q=obj(),present=new Set(S.j.filter(p=>AL[p.alliance]).map(p=>p.id)),res=null;
   const pendN=()=>S.m.filter(m=>m.statut!=='joue'&&+m.phase===n).length;
   open(`<h2>Générer la prochaine ronde</h2>
-  <p class="muted" style="margin-top:0;font-size:14px">Appariement selon Dominatus : uniquement entre alliances opposées, priorité à ceux qui ont le moins joué, en évitant les revanches et en répartissant les combats entre les trois paires d’alliances.</p>
+  <p class="muted" style="margin-top:0;font-size:14px">Appariement entre alliances opposées, jusqu’à ce que chaque alliance atteigne son objectif de batailles pour la phase. Priorité aux joueurs qui ont le moins joué, en évitant les revanches. Chaque joueur joue au plus une fois par ronde.</p>
   <div class="two"><div class="f"><label for="gp">Phase</label><select id="gp" name="phase">${phOpts(n)}</select></div>
-  <div class="f"><label for="gq">Batailles par joueur dans la phase</label><input id="gq" name="quota" type="number" min="1" max="9" value="${quotaOf(n)}"></div></div>
+  <div class="f"><label for="gq">Batailles par alliance dans la phase</label><input id="gq" name="quota" type="number" min="1" max="20" value="${obj()}"></div></div>
   <div id="gwarn"></div>
   <div class="f"><label>Joueurs présents</label><div id="gpl" class="gpl"></div></div>
   <div class="secH" style="margin:10px 0 6px"><h3 style="margin:0">Affrontements proposés</h3><button type="button" class="btn" id="gre">Relancer</button></div>
   <div id="gres"></div>${foot(false)}`,
   async fd=>{if(!res?.pairs.length)return 'Aucun affrontement à créer.';
-    q=Math.max(1,+fd.get('quota')||1);if(q!==quotaOf(n)){const ph=phases().map(x=>x.n===n?{...x,quota:q}:x);await db.doc('campagne/config').update({phases:ph})}
+    q=Math.max(1,+fd.get('quota')||1);if(q!==obj())await db.doc('campagne/config').update({objectif:q});
     for(const [a,b] of res.pairs)await db.collection('matchs').doc().set({phase:n,a,b,statut:'prevu',t:Date.now(),auto:1});
     toast(res.pairs.length+' affrontement'+(res.pairs.length>1?'s':'')+' ajouté'+(res.pairs.length>1?'s':'')+' aux matchs prévus.')});
   dlg.querySelector('.acts .main').textContent='Valider la ronde';
   const nm=id=>esc(pname(id)),tagA=id=>{const A=AL[pal(id)];return A?`<span class="tag" style="--c:${A.c}">${A.n}</span>`:''};
   const draw=()=>{const st=mmStats(n),Q=q;
     $('gwarn').innerHTML=pendN()?`<p class="dhint">Il reste ${pendN()} match${pendN()>1?'s':''} prévu${pendN()>1?'s':''} non joué${pendN()>1?'s':''} dans cette phase : leurs joueurs ne sont pas réappariés.</p>`:'';
-    $('gpl').innerHTML=S.j.filter(p=>AL[p.alliance]).map(p=>`<label class="chk gchk"><input type="checkbox" data-gp="${esc(p.id)}" ${present.has(p.id)?'checked':''}> ${esc(p.nom)} ${tagA(p.id)}<span class="muted" style="margin-left:auto;font-weight:400">${st.g[p.id]||0}/${Q}</span></label>`).join('');
+    $('gpl').innerHTML=S.j.filter(p=>AL[p.alliance]).map(p=>`<label class="chk gchk"><input type="checkbox" data-gp="${esc(p.id)}" ${present.has(p.id)?'checked':''}> ${esc(p.nom)} ${tagA(p.id)}<span class="muted" style="margin-left:auto;font-weight:400">${st.g[p.id]||0} bataille${(st.g[p.id]||0)>1?'s':''}</span></label>`).join('');
     $('gpl').querySelectorAll('[data-gp]').forEach(c=>c.onchange=()=>{c.checked?present.add(c.dataset.gp):present.delete(c.dataset.gp);run()});
     const r=res;const fp=(a,b)=>r.st.fp[a]?.[b]?' · revanche dans la phase':r.st.fc[a]?.[b]?' · déjà affrontés':'';
     $('gres').innerHTML=(r.pairs.length?r.pairs.map(([a,b],i)=>`<div class="match"><div class="vs">${nm(a)}<em>contre</em>${nm(b)}</div><div>${tagA(a)} ${tagA(b)}<span class="muted" style="font-size:13px">${fp(a,b)}</span><button type="button" class="linkb" data-gx="${i}">Retirer</button></div></div>`).join(''):'<p class="muted">Aucun affrontement possible avec ces joueurs.</p>')
-      +(r.rest.length?`<p class="muted" style="font-size:14px">Au repos (pas d’adversaire d’une autre alliance disponible) : ${r.rest.map(nm).join(', ')}</p>`:'')
-      +(r.done.filter(id=>present.has(id)).length?`<p class="muted" style="font-size:14px">Quota atteint : ${r.done.filter(id=>present.has(id)).map(nm).join(', ')}</p>`:'')
+      +(()=>{const af={...r.before};for(const [x,y] of r.pairs){af[pal(x)]++;af[pal(y)]++}
+        return `<div class="gprog">${AK.map(k=>`<span style="--c:${AL[k].c}"><b>${AL[k].n}</b> ${r.before[k]}${af[k]!==r.before[k]?` → ${af[k]}`:''} / ${r.T}${af[k]>=r.T?' ✓':''}</span>`).join('')}</div>`
+        +(AK.every(k=>r.before[k]>=r.T)?`<p class="muted" style="font-size:14px">Objectif atteint pour toutes les alliances dans cette phase.</p>`:'')})()
+      +(r.rest.length&&r.pairs.length?`<p class="muted" style="font-size:14px">Ne jouent pas cette ronde : ${r.rest.map(nm).join(', ')}</p>`:'')
       +(r.busy.length?`<p class="muted" style="font-size:14px">Déjà un match prévu : ${r.busy.map(nm).join(', ')}</p>`:'');
     $('gres').querySelectorAll('[data-gx]').forEach(b=>b.onclick=()=>{const [x,y]=res.pairs.splice(+b.dataset.gx,1)[0];res.rest.push(x,y);draw()})};
   const run=()=>{res=mmPair(n,present,q);draw()};
-  $('gp').onchange=()=>{n=+$('gp').value;q=quotaOf(n);$('gq').value=q;run()};
+  $('gp').onchange=()=>{n=+$('gp').value;run()};
   $('gq').oninput=()=>{q=Math.max(1,+$('gq').value||1);run()};
   $('gre').onclick=run;run()}
 function matchForm(){open(`<h2>Proposer un match</h2><div class="f"><label for="mp">Phase</label><select id="mp" name="phase">${phOpts(active())}</select></div>
@@ -1001,7 +1003,7 @@ function closeForm(n){const p=phases().find(x=>x.n===n);if(!p)return;const{P,lea
   ${!lead.length?'Aucun honneur gagné : le lieu reste non attribué.':lead.length===1?`→ <b>${AL[lead[0]].n}</b> prennent ${esc(p.lieu||'le lieu')} (+${big?2:1} point${big?'s':''} narratif${big?'s':''}).`:`→ Égalité parfaite entre ${lead.map(k=>AL[k].n).join(' et ')} : le MJ décide.`}</p>
   ${lead.length>1?`<div class="f"><label for="cpk">Qui contrôle le lieu ? (choix du MJ)</label><select id="cpk" name="ctrlPick"><option value="">— choisir —</option>${lead.map(k=>`<option value="${k}">${AL[k].n}</option>`).join('')}</select></div>`:''}
   <p style="margin:8px 0 0"><b>Ascendant</b> : l’alliance qui a le plus de cartes Intention accomplie (égalité : toutes les alliances à égalité).<br>
-  ${asc.length?`→ <b>${asc.map(k=>AL[k].n).join(' et ')}</b> (+1 point narratif).`:'Aucune intention accomplie : personne n’a l’ascendant.'}</p>
+  → <b>${asc.map(k=>AL[k].n).join(' et ')}</b> (+1 point narratif${asc.length>1?' chacune, égalité : bonus partagé':''}).</p>
   ${n<3?`<p style="margin:8px 0 0"><b>Reliques</b> : chaque joueur pourra ensuite tirer autant de reliques de son alliance que de cartes Intention accomplie gagnées pendant la phase, puis en garder une, depuis sa fiche dans l’onglet Joueurs.${lieuBonus(p)?` Bonus ${esc(lieuBonus(p).nom)} : +1 tirage pour l’alliance qui contrôle le lieu.`:''}</p>`:''}
   ${short.length?`<p class="err" style="margin:8px 0 0">Attention : ${short.map(k=>AL[k].n).join(', ')} ${short.length>1?'n’ont':'n’a'} pas encore joué ${obj()} batailles.</p>`:''}</div>
   <div class="f"><label for="cr">Récap scénaristique (facultatif)</label><textarea id="cr" name="recap">${esc(p.recap||'')}</textarea></div>${foot(false)}`,
