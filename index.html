@@ -25,7 +25,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
-.band{padding:clamp(20px,4vw,48px) max(4vw,14px)}
+.view{overflow-x:clip}main{overflow-x:clip}html,body{overflow-x:clip}.band{padding:clamp(20px,4vw,48px) max(4vw,14px)}
 .wrap{max-width:1180px;margin:0 auto}
 button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
 .btn{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:transparent;border-radius:4px;cursor:pointer;font-weight:600}
@@ -254,7 +254,7 @@ const INT={
  3:{lib:['Abattre leurs idoles','Reconquérir ce monde','Terrasser le tyran'],opp:['Montrer l’exemple','Cendres et décombres','Un vrai défi'],pil:['Effacer toute trace','Prendre des trophées','Extraction']}};
 const FAC={'Imperium':['Adepta Sororitas','Adeptus Custodes','Adeptus Mechanicus','Agents de l’Imperium','Astra Militarum','Black Templars','Blood Angels','Chevaliers Impériaux','Dark Angels','Deathwatch','Grey Knights','Space Marines','Space Wolves'],'Chaos':['Chevaliers du Chaos','Death Guard','Démons du Chaos','Emperor’s Children','Space Marines du Chaos','Thousand Sons','World Eaters'],'Xenos':['Aeldari','Cultes Genestealers','Drukhari','Ligues de Votann','Nécrons','Orks','T’au Empire','Tyranides']};
 const facOpts=sel=>{const all=Object.values(FAC).flat();return '<option value="">— à préciser —</option>'+(sel&&!all.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+Object.entries(FAC).map(([g,l])=>`<optgroup label="${g}">${l.map(f=>`<option ${f===sel?'selected':''}>${esc(f)}</option>`).join('')}</optgroup>`).join('')};
-const APP_VER='1.32',APP_DATE='10/12/2026';
+const APP_VER='1.33',APP_DATE='10/12/2026';
 for(const [i,t] of [['ver','v'+APP_VER],['ver2','Version '+APP_VER+' du '+APP_DATE]]){const e=document.getElementById(i);if(e)e.textContent=t}
 const S={cfg:null,j:[],b:[],m:[],p:[]};
 let db=null;
@@ -515,7 +515,7 @@ addEventListener('touchstart',e=>{if(e.touches.length!==1||document.getElementBy
 addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
   if(Date.now()-t0>700||Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.6)return;
   const cur=T.indexOf((document.querySelector('.view.on')?.id||'v-front').slice(2));const nx=cur+(dx<0?1:-1);if(nx<0||nx>=T.length)return;
-  go(T[nx]);const v=document.getElementById('v-'+T[nx]);v?.animate?.([{transform:`translateX(${dx<0?40:-40}px)`,opacity:.4},{transform:'none',opacity:1}],{duration:180,easing:'ease-out'});
+  go(T[nx]);const v=document.getElementById('v-'+T[nx]);v?.animate?.([{transform:`translateX(${dx<0?24:-24}px)`,opacity:.3},{transform:'none',opacity:1}],{duration:180,easing:'ease-out'});
   document.querySelector('nav.tabs a.on')?.scrollIntoView({block:'nearest',inline:'center'})},{passive:true});
 addEventListener('touchcancel',()=>{x0=null},{passive:true})})();
 
