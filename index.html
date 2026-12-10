@@ -271,7 +271,7 @@ const INT={
  3:{lib:['Abattre leurs idoles','Reconquérir ce monde','Terrasser le tyran'],opp:['Montrer l’exemple','Cendres et décombres','Un vrai défi'],pil:['Effacer toute trace','Prendre des trophées','Extraction']}};
 const FAC={'Imperium':['Adepta Sororitas','Adeptus Custodes','Adeptus Mechanicus','Agents de l’Imperium','Astra Militarum','Black Templars','Blood Angels','Chevaliers Impériaux','Dark Angels','Deathwatch','Grey Knights','Space Marines','Space Wolves'],'Chaos':['Chevaliers du Chaos','Death Guard','Démons du Chaos','Emperor’s Children','Space Marines du Chaos','Thousand Sons','World Eaters'],'Xenos':['Aeldari','Cultes Genestealers','Drukhari','Ligues de Votann','Nécrons','Orks','T’au Empire','Tyranides']};
 const facOpts=sel=>{const all=Object.values(FAC).flat();return '<option value="">— à préciser —</option>'+(sel&&!all.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+Object.entries(FAC).map(([g,l])=>`<optgroup label="${g}">${l.map(f=>`<option ${f===sel?'selected':''}>${esc(f)}</option>`).join('')}</optgroup>`).join('')};
-const APP_VER='1.41',APP_DATE='10/12/2026';
+const APP_VER='1.42',APP_DATE='10/12/2026';
 for(const [i,t] of [['ver','v'+APP_VER],['ver2','Version '+APP_VER+' du '+APP_DATE]]){const e=document.getElementById(i);if(e)e.textContent=t}
 const S={cfg:null,j:[],b:[],m:[],p:[]};
 let db=null;
@@ -336,7 +336,7 @@ function rwHtml(nom,ctx){const c=catFind(nom);
   const TY={talent:'Talent de bataille',honneur:'Honneur de bataille',relique:'Relique'+(c.al&&AL[c.al]?' des '+AL[c.al].n:'')};
   const lines=String(c.effet).split('\n');const list=lines.length>1;
   const head=list&&/:$/.test(lines[0])?lines.shift():'';const num=lines.some(l=>/^\d\./.test(l));const body=(head?`<p>${fmt(head)}</p>`:'')+(lines.length>1?`<${num?'ol':'ul'}>${lines.map(l=>`<li>${fmt(l.replace(/^\d\.\s*/,''))}</li>`).join('')}</${num?'ol':'ul'}>`:`<p>${fmt(lines[0])}</p>`);
-  return `<div class="rw rwc"><div class="rwh"><b>${esc(c.nom)}</b><small>${TY[c.t]||''}${c.ph?' · phase '+c.ph:''}${ctx?' · '+esc(ctx):''}</small></div>
+  return `<div class="rw rwc"><div class="rwh"><b>${esc(c.nom)}</b><small>${TY[c.t]||''}${c.ph?' · phase '+c.ph:''}${(x=>x?' · '+esc(x):'')(c.ph?String(ctx||'').replace(/^\s*phase\s*\d+\s*(·\s*)?/i,''):ctx)}</small></div>
   ${c.qui?`<p><b>Qui&nbsp;:</b> ${fmt(c.qui.replace(/Personnage/,'PERSONNAGE').replace(/Héros épiques/,'HÉROS ÉPIQUES'))}.</p>`:''}<p class="rwl"><b>Effet&nbsp;:</b></p>${body}
   ${c.bonus?`<div class="rwb"><span>Effet bonus · ${esc(c.bonus[0])}</span><p>Si cette amélioration est donnée à une figurine ${esc(c.bonus[0].toLowerCase().replace('/',' ou '))} : ${fmt(c.bonus[1])}</p></div>`:''}
   ${c.t==='honneur'&&c.ph<3?`<p class="muted rwn">Fin de la phase ${c.ph} : l’alliance qui a le plus d’honneurs de phase ${c.ph} prend le contrôle du lieu de cette phase.</p>`:''}</div>`}
