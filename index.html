@@ -421,6 +421,8 @@ function renderPlayers(){
     ${s.tal.length?`<h4>Talents de bataille</h4>${s.tal.map(([n,c])=>rwHtml(n,c)).join('')}`:''}
     ${rel.length?`<h4>Reliques</h4>${rel.map(n=>rwHtml(n)).join('')}`:''}
     ${phases().filter(x=>x.n<3&&relicDraws(p,x.n)>0&&!p.relTir?.[x.n]?.keep).map(x=>`<button class="btn main" style="margin-top:10px" data-act="relics" data-id="${esc(p.id)}" data-n="${x.n}">🎲 Reliques de la phase ${x.n} (${p.relTir?.[x.n]?.max||relicDraws(p,x.n)} tirage${(p.relTir?.[x.n]?.max||relicDraws(p,x.n))>1?'s':''})</button>`).join('')}
+    ${S.b.filter(b=>b.v&&['a','b'].some(k=>b[k]?.j===p.id&&!sideRw(b,k))).map(b=>{const k=b.a?.j===p.id?'a':'b',o=k==='a'?'b':'a';const part=(b[k]?.tirages||[]).length;
+      return `<button class="btn main" style="margin-top:10px" data-act="rwDraw" data-id="${esc(b.id)}">🎲 ${part?'Choisir':'Tirer'} ${b.v===k?'l’honneur':'le talent'} · contre ${esc(pname(b[o]?.j))} (phase ${b.phase})</button>`}).join('')}
     ${p.notes?`<p class="recit">${esc(p.notes)}</p>`:''}
     <div class="meta"><span></span><button class="linkb" data-act="editPlayer" data-id="${esc(p.id)}">Modifier</button></div></article>`}).join('')||'<p class="muted">Aucun joueur.</p>';
   renderCatalogue();
@@ -908,6 +910,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
   else if(a==='endLive')endLive();
   else if(a==='dropLive'){if(t.dataset.arm){const id0=cur;setCur(null);db.collection('parties').doc(id0).delete();S.p=S.p.filter(x=>x.id!==id0);renderLive()}else{t.dataset.arm=1;t.textContent='Confirmer l\u2019abandon ?'}}
   else if(a==='editBattle')battleForm(S.b.find(x=>x.id===id));
+  else if(a==='rwDraw'){battleForm(S.b.find(x=>x.id===id));setTimeout(()=>$('rwBox')?.scrollIntoView({block:'start',behavior:'smooth'}),60)}
   else if(a==='playMatch')battleForm(null,S.m.find(x=>x.id===id));
   else if(a==='delMatch'){if(t.dataset.arm)db.collection('matchs').doc(id).delete();else{t.dataset.arm=1;t.textContent='Confirmer ?'}}
   else if(a==='newMatch')matchForm();
