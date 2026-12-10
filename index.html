@@ -74,7 +74,7 @@ nav.tabs a{flex:none;padding:12px 14px;font:700 18px "Barlow Condensed";color:va
 nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 </style>
 <nav class="tabs"><div class="wrap">
-  <a href="#front">Front</a><a href="#partie">Bataille</a><a href="#batailles">Historique</a><a href="#joueurs">Joueurs</a><a href="#phases">Phases</a>
+  <a href="#front">Front</a><a href="#partie">Bataille</a><a href="#batailles">Historique</a><a href="#joueurs">Joueurs</a><a href="#phases">Phases</a><a href="#cartes">Cartes</a>
 </div></nav>
 
 <style>
@@ -91,7 +91,7 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .secH h2{font-size:30px}
 .match{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--card);border:1.5px solid var(--line);border-radius:4px;padding:10px 14px;margin-bottom:8px}
 .vs{font:700 20px "Barlow Condensed"}.vs em{font-style:normal;color:var(--mute);margin:0 8px}
-@media(max-width:600px){.secH{margin:22px 0 10px}.secH h2{font-size:26px}.match{flex-direction:column;align-items:flex-start;gap:0;padding:8px 12px}.match>div:last-child{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-left:-6px}.vs{font-size:19px}nav.tabs a{padding:12px 10px;font-size:17px}.ally{padding:14px}.ally h2{font-size:25px}}
+@media(max-width:600px){.secH{margin:22px 0 10px}.secH h2{font-size:26px}.match{flex-direction:column;align-items:flex-start;gap:0;padding:8px 12px}.match>div:last-child{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-left:-6px}.vs{font-size:19px}nav.tabs a{padding:12px 7px;font-size:16px}nav.tabs .wrap{gap:0;padding:0 8px}.ally{padding:14px}.ally h2{font-size:25px}}
 .tag{display:inline-block;padding:1px 8px;border-radius:3px;font:600 13px Barlow;color:#fff;background:var(--c)}
 </style>
 <main class="band"><div class="wrap">
@@ -214,6 +214,11 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .ph h3{font-size:26px}
 .pts{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0;font-weight:600}
 </style>
+<section class="view" id="v-cartes">
+  <div class="secH" style="margin-top:0"><h2>Cartes du pack Dominatus</h2></div>
+  <div class="cflt" id="cflt"></div>
+  <div id="cartes"></div>
+</section>
 <section class="view" id="v-phases">
   <div class="secH" style="margin-top:0"><h2>Phases de la campagne</h2></div>
   <p class="muted" style="margin-top:0">Règles Dominatus : le lieu revient à l’alliance qui a le plus d’honneurs de la phase, l’ascendant à celle qui a le plus de cartes Intention accomplie. Chacun rapporte 1 point narratif (le lieu en vaut 2 en phase 3).</p>
@@ -236,6 +241,10 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .box{border:1.5px solid var(--line);border-radius:4px;padding:10px;margin-bottom:12px}
 .box h3{font-size:20px;margin-bottom:8px}
+.cchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.cchips.sm .cchip{font-size:14px;min-height:36px}.cchip{min-height:40px;padding:0 12px;border:1.5px solid var(--line);border-radius:20px;background:none;color:inherit;font:700 16px "Barlow Condensed";cursor:pointer}.cchip.on{background:var(--lava);border-color:var(--lava);color:#fff}
+.ch{margin:18px 0 8px;font-size:22px}.cgrp{margin-bottom:14px}.cal{font:700 15px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em;color:var(--c);border-bottom:2px solid var(--c);margin-bottom:8px;padding-bottom:2px}
+.cgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));align-items:start}.cgrid .rw{margin:0}
+.cbr{border:1.5px solid var(--line);border-left:5px solid var(--c);border-radius:6px;padding:8px 12px;margin-bottom:8px}.cbr summary{cursor:pointer;font:700 18px "Barlow Condensed";min-height:32px}
 .chk{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600}.gpl{display:grid;gap:0}.gchk{border-bottom:1px solid var(--line)}.chk input{width:22px;height:22px}
 .acts{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:8px}
 .err{color:var(--lava);font-weight:600}
@@ -254,7 +263,7 @@ const INT={
  3:{lib:['Abattre leurs idoles','Reconquérir ce monde','Terrasser le tyran'],opp:['Montrer l’exemple','Cendres et décombres','Un vrai défi'],pil:['Effacer toute trace','Prendre des trophées','Extraction']}};
 const FAC={'Imperium':['Adepta Sororitas','Adeptus Custodes','Adeptus Mechanicus','Agents de l’Imperium','Astra Militarum','Black Templars','Blood Angels','Chevaliers Impériaux','Dark Angels','Deathwatch','Grey Knights','Space Marines','Space Wolves'],'Chaos':['Chevaliers du Chaos','Death Guard','Démons du Chaos','Emperor’s Children','Space Marines du Chaos','Thousand Sons','World Eaters'],'Xenos':['Aeldari','Cultes Genestealers','Drukhari','Ligues de Votann','Nécrons','Orks','T’au Empire','Tyranides']};
 const facOpts=sel=>{const all=Object.values(FAC).flat();return '<option value="">— à préciser —</option>'+(sel&&!all.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+Object.entries(FAC).map(([g,l])=>`<optgroup label="${g}">${l.map(f=>`<option ${f===sel?'selected':''}>${esc(f)}</option>`).join('')}</optgroup>`).join('')};
-const APP_VER='1.33',APP_DATE='10/12/2026';
+const APP_VER='1.34',APP_DATE='10/12/2026';
 for(const [i,t] of [['ver','v'+APP_VER],['ver2','Version '+APP_VER+' du '+APP_DATE]]){const e=document.getElementById(i);if(e)e.textContent=t}
 const S={cfg:null,j:[],b:[],m:[],p:[]};
 let db=null;
@@ -500,16 +509,35 @@ function renderPhases(){
   <div class="meta"><span>${on&&!fini?`<button class="btn main" data-act="closePhase" data-n="${p.n}">Terminer la phase</button>`:''}${fini?`<button class="btn" data-act="reopenPhase" data-n="${p.n}">Rouvrir la phase</button>`:''}</span><button class="linkb" data-act="editPhase" data-n="${p.n}">Modifier (MJ)</button></div></article>`}).join('')||'<p class="muted">Configuration de campagne absente.</p>';
 }
 
-function render(){renderHead();renderFront();renderLive();renderChron();renderPlayers();renderPhases()}
 
-function route(force){const v=typeof force==='string'?force:(location.hash||'#front').slice(1);const ok=['front','partie','batailles','joueurs','phases'].includes(v)?v:'front';
+/* ---------- onglet Cartes ---------- */
+let cTab='int',cPh=0;
+const PHN={1:'Premières rencontres',2:'Batailles rangées',3:'Mission finale'};
+function renderCards(){const el=$('cartes');if(!el)return;
+  const tabs=[['int','Intentions'],['brief','Briefings'],['talent','Talents'],['honneur','Honneurs'],['relique','Reliques'],['lieu','Lieux']];
+  const phF=['int','brief','honneur','lieu'].includes(cTab);
+  $('cflt').innerHTML=`<div class="cchips">${tabs.map(([k,n])=>`<button type="button" class="cchip${cTab===k?' on':''}" data-ct="${k}">${n}</button>`).join('')}</div>`+
+    (phF?`<div class="cchips sm">${[0,1,2,3].map(n=>`<button type="button" class="cchip${cPh===n?' on':''}" data-cp="${n}">${n?'Phase '+n:'Toutes'}</button>`).join('')}</div>`:'');
+  const phs=[1,2,3].filter(n=>!cPh||n===cPh);const H=t=>`<h3 class="ch">${t}</h3>`;let h='';
+  if(cTab==='int')h=phs.map(n=>H(`Phase ${n} · ${PHN[n]}`)+AK.map(al=>`<div class="cgrp"><div class="cal" style="--c:${AL[al].c}">${AL[al].n}</div><div class="cgrid">${(INT[n]?.[al]||[]).map(x=>{const sm=intSummary(x);
+      return `<div class="icard ro" style="--c:${AL[al].c}"><div class="icsel"><span class="ihd"><b>${esc(x)}</b><small class="isub">Intention des ${esc(AL[al].n)}</small></span>${sm.act?`<small class="ia">⚡ ${esc(sm.act)}</small>`:''}${sm.acc?`<small>🎯 Accomplie : ${esc(sm.acc)}</small>`:''}</div>${intRules(x)?`<details class="icmis"><summary>Voir les missions</summary>${intRules(x)}</details>`:''}</div>`}).join('')}</div></div>`).join('')).join('');
+  else if(cTab==='brief')h=phs.map(n=>H(`Phase ${n} · ${PHN[n]}`)+AK.map(al=>`<details class="cbr" style="--c:${AL[al].c}"><summary>Briefing des ${AL[al].n}</summary>${briefHtml(al,n,'','')}</details>`).join('')).join('');
+  else if(cTab==='lieu')h=phs.map(n=>H(`Phase ${n} · ${PHN[n]}`)+`<div class="cgrid">${Object.values(LIEUX).filter(l=>l.ph===n).map(l=>`<div class="rw" style="--c:var(--lava)"><b>${esc(l.nom)}</b> <span class="muted">· dé ${esc(l.d)}</span><p><b>Bonus :</b> ${esc(l.effet)}</p><p><b>Zone de guerre :</b> ${esc(l.zone)}</p></div>`).join('')}</div>`).join('');
+  else if(cTab==='honneur')h=phs.map(n=>{const l=CAT.filter(c=>c.t==='honneur'&&c.ph===n);return l.length?H(`Phase ${n} · ${PHN[n]}`)+`<div class="cgrid">${l.map(c=>rwHtml(c.nom)).join('')}</div>`:''}).join('');
+  else if(cTab==='relique')h=AK.map(al=>`<div class="cgrp"><div class="cal" style="--c:${AL[al].c}">${AL[al].n}</div><div class="cgrid">${CAT.filter(c=>c.t==='relique'&&c.al===al).map(c=>`<div style="--c:${AL[al].c}">${rwHtml(c.nom)}</div>`).join('')}</div></div>`).join('');
+  else h=`<p class="muted" style="margin:0 0 8px">Gagnés par le perdant d’une bataille (les deux en cas d’égalité).</p><div class="cgrid">${CAT.filter(c=>c.t==='talent').map(c=>rwHtml(c.nom)).join('')}</div>`;
+  el.innerHTML=h||'<p class="muted">Aucune carte.</p>'}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-ct],[data-cp]');if(!t)return;if(t.dataset.ct){cTab=t.dataset.ct}else cPh=+t.dataset.cp;renderCards()});
+function render(){renderCards();renderHead();renderFront();renderLive();renderChron();renderPlayers();renderPhases()}
+
+function route(force){const v=typeof force==='string'?force:(location.hash||'#front').slice(1);const ok=['front','partie','batailles','joueurs','phases','cartes'].includes(v)?v:'front';
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+ok));
-  document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+ok));}
+  document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+ok));document.querySelector('nav.tabs a.on')?.scrollIntoView({block:'nearest',inline:'nearest'});}
 addEventListener('hashchange',()=>route());addEventListener('popstate',()=>route());route();
 function go(v){try{if(location.hash!=='#'+v)history.pushState(null,'',location.pathname+location.search+'#'+v)}catch(e){}route(v);const n=document.querySelector('nav.tabs'),m=document.querySelector('main');const t=m&&n?Math.max(0,m.getBoundingClientRect().top+scrollY-n.offsetHeight):0;if(scrollY>t)scrollTo({top:t,behavior:'instant'})}
 document.querySelectorAll('nav.tabs a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();go(a.getAttribute('href').slice(1))}));
 /* Swipe latéral pour changer d'onglet */
-(()=>{const T=['front','partie','batailles','joueurs','phases'];let x0=null,y0=0,t0=0;
+(()=>{const T=['front','partie','batailles','joueurs','phases','cartes'];let x0=null,y0=0,t0=0;
 const scrollX=el=>{for(;el&&el!==document.body;el=el.parentElement){if(el.matches('input,textarea,select,nav.tabs'))return true;const cs=getComputedStyle(el);if(/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth+2)return true}return false};
 addEventListener('touchstart',e=>{if(e.touches.length!==1||document.getElementById('ov')?.classList.contains('on')||scrollX(e.target)){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
 addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
