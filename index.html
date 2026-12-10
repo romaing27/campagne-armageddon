@@ -274,7 +274,7 @@ const INT={
  3:{lib:['Abattre leurs idoles','Reconquérir ce monde','Terrasser le tyran'],opp:['Montrer l’exemple','Cendres et décombres','Un vrai défi'],pil:['Effacer toute trace','Prendre des trophées','Extraction']}};
 const FAC={'Imperium':['Adepta Sororitas','Adeptus Custodes','Adeptus Mechanicus','Agents de l’Imperium','Astra Militarum','Black Templars','Blood Angels','Chevaliers Impériaux','Dark Angels','Deathwatch','Grey Knights','Space Marines','Space Wolves'],'Chaos':['Chevaliers du Chaos','Death Guard','Démons du Chaos','Emperor’s Children','Space Marines du Chaos','Thousand Sons','World Eaters'],'Xenos':['Aeldari','Cultes Genestealers','Drukhari','Ligues de Votann','Nécrons','Orks','T’au Empire','Tyranides']};
 const facOpts=sel=>{const all=Object.values(FAC).flat();return '<option value="">— à préciser —</option>'+(sel&&!all.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+Object.entries(FAC).map(([g,l])=>`<optgroup label="${g}">${l.map(f=>`<option ${f===sel?'selected':''}>${esc(f)}</option>`).join('')}</optgroup>`).join('')};
-const APP_VER='1.50',APP_DATE='10/12/2026';
+const APP_VER='1.51',APP_DATE='10/12/2026';
 for(const [i,t] of [['ver','v'+APP_VER],['ver2','Version '+APP_VER+' du '+APP_DATE]]){const e=document.getElementById(i);if(e)e.textContent=t}
 const S={cfg:null,j:[],b:[],m:[],p:[]};
 let db=null;
@@ -517,7 +517,7 @@ function phaseScore(n){
 }
 const iaPlayerPhase=(pid,n,exceptId)=>S.b.filter(b=>b.phase===n&&b.id!==exceptId).reduce((t,b)=>t+['a','b'].reduce((u,s)=>u+(b[s]?.j===pid?iaOf(b[s]):0),0),0);
 function relicDraws(p,n){const ph=phases().find(x=>x.n===n);if(!ph||ph.statut!=='terminée'||n>=3)return 0;
-  return Math.min(3,iaPlayerPhase(p.id,n))+ctrlBonus(p.alliance,n,'relique')}
+  const ia=Math.min(3,iaPlayerPhase(p.id,n));return ia>0?ia+ctrlBonus(p.alliance,n,'relique'):0}
 function renderPhases(){
   $('phases').innerHTML=phases().map(p=>{const{P,lead,asc}=phaseScore(p.n);const on=p.n===active();const fini=p.statut==='terminée';const lb=lieuBonus(p);
   return `<article class="ph ${on?'act':''}"><h3>Phase ${p.n} : ${esc(p.nom)}</h3><div class="muted">${esc(p.lieu||'Lieu à révéler')} · ${fini?'phase terminée':on?'phase en cours':'à venir'}</div>
