@@ -120,7 +120,7 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .step{display:flex;align-items:center;gap:6px}
 .step button,.chip{min-width:44px;min-height:44px;border:1.5px solid var(--ink);background:transparent;border-radius:4px;font:700 20px Barlow;cursor:pointer}
 .step b{min-width:34px;text-align:center;font:700 22px "Barlow Condensed"}
-.chip{font-size:16px;padding:0 10px}.chip:disabled{opacity:.35;cursor:default}.capm{margin:4px 0 0;font-size:13px;color:var(--lava);font-weight:600}.brt{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:15px;min-height:44px}.brt b{margin-left:auto}.brt input{width:20px;height:20px}
+.chip{font-size:16px;padding:0 10px}.chip:disabled{opacity:.35;cursor:default}.capm{margin:4px 0 0;font-size:13px;color:var(--lava);font-weight:600}.ldisp{padding:8px 14px 10px;display:grid;gap:6px;background:light-dark(#fde7d9,#3a2418)}.brt{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:15px;min-height:44px}.brt b{margin-left:auto}.brt input{width:20px;height:20px}
 .mis{display:flex;flex-direction:column;gap:2px}.mis small{color:var(--mute)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 10px}
 .liveNav{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
@@ -491,8 +491,11 @@ const CAP={rd:15,game:45,br:10};
 function tot(g,s){let p=0,se=0;for(let r=1;r<=6;r++){const x=g.sc?.[s]?.['r'+r]||{};const c=r<=5?CAP.rd:CAP.game;p+=Math.min(+x.p||0,c);se+=Math.min(+x.s||0,c)}
   p=Math.min(p,CAP.game);se=Math.min(se,CAP.game);const br=g.sc?.[s]?.br?CAP.br:0;return{p,s:se,br,pdv:p+se+br}}
 const rLab=r=>r>=6?'Fin de bataille':'Round '+r;
+function ensureInts(g){const ph=+g.phase||active();const patch={};
+  for(const k of['a','b']){const o=k==='a'?'b':'a';const A=pal(g[k]?.j);if(!A||!CHART[ph]?.[A])continue;const f=intentionFor(A,ph,g[k]?.dispo,g[o]?.dispo);if(f&&g[k].int!==f)patch[k]={int:f}}
+  if(!Object.keys(patch).length)return g;const ng={...g,a:{...g.a,...patch.a},b:{...g.b,...patch.b}};S.p=S.p.map(x=>x.id===g.id?ng:x);db.collection('parties').doc(g.id).update(patch);return ng}
 function renderLive(){
-  const el=$('live');const g=S.p.find(x=>x.id===cur&&x.statut!=='terminee');
+  const el=$('live');let g=S.p.find(x=>x.id===cur&&x.statut!=='terminee');if(g)g=ensureInts(g);
   if(!g){const enc=S.p.filter(x=>x.statut!=='terminee');
     el.innerHTML=`<div class="secH" style="margin-top:0"><h2>Bataille</h2><button class="btn main" data-act="newLive">Nouvelle partie</button></div>`+
     (enc.map(x=>`<div class="match"><div class="vs">${esc(pname(x.a?.j))}<em>${tot(x,'a').pdv} – ${tot(x,'b').pdv}</em>${esc(pname(x.b?.j))}</div><div><span class="muted">${rLab(+x.round||1)}</span><button class="linkb" data-act="openLive" data-id="${esc(x.id)}">Reprendre</button></div></div>`).join('')
@@ -514,7 +517,8 @@ function liveSide(g,s,r){const d=g[s]||{};const A=pal(d.j);const t=tot(g,s);cons
   const lbl=r<=5?`PdV ce round <small class="muted">(max ${CAP.rd})</small>`:'PdV en fin de bataille <small class="muted">(hors limite du round)</small>';
   return `<article class="pcard" style="--c:${A?AL[A].c:'var(--ink)'}"><header><div><h3>${d.dispo?dIcon(d.dispo,24)+' ':''}${esc(pname(d.j))}</h3><span class="muted">${A?AL[A].n:''}${pj(d.j)?.faction?' · '+esc(pj(d.j).faction):''}</span></div><span class="pdvT">${t.pdv} PdV</span></header>
   <div class="row"><b style="font:700 17px 'Barlow Condensed'">Points de commandement</b><div class="step"><button type="button" aria-label="Retirer 1 PC" data-act="inc" data-s="${s}" data-f="cp" data-v="-1">−</button><b>${+g.sc?.[s]?.cp||0}</b><button type="button" aria-label="Ajouter 1 PC" data-act="inc" data-s="${s}" data-f="cp" data-v="1">+</button></div></div>
-  <div class="sect"><span>Intention · ${esc(d.int||'non choisie')}</span><span>${t.p} / ${CAP.game} PdV</span></div>${intRules(d.int)?`<details class="intd live" data-k="${s}" ${openIntr.has(s)?'open':''}><summary>Règles de l’intention</summary>${intRules(d.int)}</details>`:''}${stp('p',lbl)}${chips('p')}
+  ${d.dispo?'':`<div class="ldisp"><div class="dlab">Disposition des forces de ${esc(pname(d.j))}</div><div class="dchips">${DISPO.map(([k,n])=>`<button type="button" class="dchip" data-act="ldispo" data-s="${s}" data-d="${k}">${dIcon(k)}<span>${n}</span></button>`).join('')}</div></div>`}
+  <div class="sect"><span>Intention · ${esc(d.int||(!d.dispo?'choisissez la disposition':!g[s==='a'?'b':'a']?.dispo?'en attente de l’adversaire':'non déterminée'))}</span><span>${t.p} / ${CAP.game} PdV</span></div>${intRules(d.int)?`<details class="intd live" data-k="${s}" ${openIntr.has(s)?'open':''}><summary>Règles de l’intention</summary>${intRules(d.int)}</details>`:''}${stp('p',lbl)}${chips('p')}
   <div class="sect"><span>Missions secondaires</span><span>${t.s} / ${CAP.game} PdV</span></div>${stp('s',lbl)}${chips('s')}
   <label class="brt"><input type="checkbox" data-act="br" data-s="${s}" ${g.sc?.[s]?.br?'checked':''}> Armée peinte (Battle Ready) <b>+${CAP.br} PdV</b></label></article>`}
 let wq=Promise.resolve();const openIntr=new Set();
@@ -536,14 +540,19 @@ function liveForm(mid){
   <input type="hidden" id="lp" name="phase" value="${active()}">
   ${['a','b'].map(s=>`<div class="box"><h3>Joueur ${s.toUpperCase()}</h3><div class="f"><label for="${s}j">Commandant</label><select id="${s}j" name="${s}j">${pOpts()}</select></div>
   <div class="f"><label for="${s}int">Intention</label><select id="${s}int" name="${s}int">${intOpts('',active(),'')}</select><input name="${s}intx" id="${s}intx" placeholder="Intention (texte libre)" style="display:none"></div></div>`).join('')}${foot(false)}`,
-  async fd=>{const sd=s=>{let i=fd.get(s+'int');if(i==='__autre')i=(fd.get(s+'intx')||'').trim();return{j:fd.get(s+'j'),int:i||'',dispo:fd.get(s+'dispo')||''}};const A=sd('a'),B=sd('b');
+  async fd=>{const sd=s=>{let i=fd.get(s+'int');if(i==='__autre')i=(fd.get(s+'intx')||'').trim();return{j:fd.get(s+'j'),int:i||'',dispo:fd.get(s+'dispo')||''}};let A=sd('a'),B=sd('b');
     if(!A.j||!B.j||A.j===B.j)return 'Choisissez deux commandants différents.';
-    const mt=fd.get('match')||'';const pair=[A.j,B.j].sort().join('-');
+    const mt=fd.get('match')||'';const pair=[A.j,B.j].sort().join('-');const mm=mt&&S.m.find(x=>x.id===mt);
+    if(mm?A.j===mm.b:A.j>B.j)[A,B]=[B,A];
+    const col=db.collection('parties');const side=x=>({j:x.j,...(x.dispo?{dispo:x.dispo}:{})});
+    const join=async(id,g,msg)=>{const patch={};for(const k of['a','b']){const me=[A,B].find(x=>x.j===g[k]?.j);if(me?.dispo&&!g[k]?.dispo)patch[k]={dispo:me.dispo}}
+      if(Object.keys(patch).length){await col.doc(id).update(patch);S.p=S.p.map(x=>x.id===id?{...x,a:{...x.a,...patch.a},b:{...x.b,...patch.b}}:x)}
+      setCur(id);go('partie');renderLive();toast(msg+(Object.keys(patch).length?' Votre disposition a été ajoutée.':''))};
     const same=S.p.find(x=>x.statut!=='terminee'&&((mt&&x.match===mt)||[x.a?.j,x.b?.j].sort().join('-')===pair));
-    if(same){setCur(same.id);go('partie');renderLive();toast('Cette bataille est déjà suivie : ouverture de la partie en cours.');return}
-    let id='live-'+(mt||pair);const col=db.collection('parties');
-    try{const ex=await col.doc(id).get();if(ex.exists){const d=ex.data();if(d.statut!=='terminee'){setCur(id);go('partie');renderLive();toast('Cette bataille vient d’être lancée sur un autre appareil : ouverture de la partie en cours.');return}id+='-'+Date.now()}}catch(e){}
-    await col.doc(id).set({phase:+fd.get('phase'),match:mt,a:A,b:B,round:1,sc:{},statut:'en cours',t:Date.now()});
+    if(same)return join(same.id,same,'Cette bataille est déjà suivie : ouverture de la partie en cours.');
+    let id='live-'+(mt||pair);
+    try{const ex=await col.doc(id).get();if(ex.exists){const d=ex.data();if(d.statut!=='terminee')return join(id,d,'Cette bataille vient d’être lancée sur un autre appareil : ouverture de la partie en cours.');id+='-'+Date.now()}}catch(e){}
+    await col.doc(id).update({phase:+fd.get('phase'),match:mt,a:side(A),b:side(B),statut:'en cours',t:Date.now()});
     setCur(id);go('partie');renderLive()});
   dlg.querySelector('.acts .main').textContent='Commencer';
   const sync=s=>{$(s+'intx').style.display=$(s+'int').value==='__autre'?'block':'none'};
@@ -890,6 +899,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
   else if(a==='openLive'){setCur(id);renderLive();go('partie')}
   else if(a==='leaveLive'){setCur(null);renderLive()}
   else if(a==='round')setRound(+t.dataset.n);
+  else if(a==='ldispo'){const g=S.p.find(x=>x.id===cur);if(g){const k=t.dataset.s,dv=t.dataset.d;S.p=S.p.map(x=>x.id===cur?{...x,[k]:{...x[k],dispo:dv}}:x);liveWrite({[k]:{dispo:dv}});renderLive()}}
   else if(a==='inc')inc(t.dataset.s,t.dataset.f,+t.dataset.v);
   else if(a==='br'){const g=S.p.find(x=>x.id===cur);if(g){const sc=structuredClone(g.sc||{});const on=t.checked;sc[t.dataset.s]={...(sc[t.dataset.s]||{}),br:on};S.p=S.p.map(x=>x.id===cur?{...x,sc}:x);renderLive();liveWrite({sc:{[t.dataset.s]:{br:on}}})}}
   else if(a==='endLive')endLive();
