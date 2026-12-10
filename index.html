@@ -120,7 +120,9 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .step{display:flex;align-items:center;gap:6px}
 .step button,.chip{min-width:44px;min-height:44px;border:1.5px solid var(--ink);background:transparent;border-radius:4px;font:700 20px Barlow;cursor:pointer}
 .step b{min-width:34px;text-align:center;font:700 22px "Barlow Condensed"}
-.chip{font-size:16px;padding:0 10px}.chip:disabled{opacity:.35;cursor:default}.capm{margin:4px 0 0;font-size:13px;color:var(--lava);font-weight:600}.ldisp{padding:8px 14px 10px;display:grid;gap:6px;background:light-dark(#fde7d9,#3a2418)}.brt{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:15px;min-height:44px}.brt b{margin-left:auto}.brt input{width:20px;height:20px}
+.chip{font-size:16px;padding:0 10px}.chip:disabled{opacity:.35;cursor:default}.capm{margin:4px 0 0;font-size:13px;color:var(--lava);font-weight:600}.ldisp{padding:8px 14px 10px;display:grid;gap:6px;background:light-dark(#fde7d9,#3a2418)}.smode{display:flex;gap:6px;margin:8px 14px 2px}.pcard .capm,.pcard>p.muted{padding:0 14px}.pcard .capm{margin:-4px 0 8px}.smode button{flex:1;min-height:36px;border:1.5px solid var(--line);border-radius:18px;background:none;color:inherit;font:700 15px "Barlow Condensed";cursor:pointer}.smode button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.agc{border:1.5px solid var(--line);border-radius:6px;padding:8px 12px;margin:8px 0}.agch{display:flex;flex-direction:column;gap:2px}.agch b{font:700 17px "Barlow Condensed"}.agch span{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:14px}.agcb{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.agcl{display:inline-block;margin-top:6px;color:var(--lava);font-weight:600}
+.brt{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:15px;min-height:44px}.brt b{margin-left:auto}.brt input{width:20px;height:20px}
 .mis{display:flex;flex-direction:column;gap:2px}.mis small{color:var(--mute)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 10px}
 .liveNav{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
@@ -174,8 +176,7 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .intr .il>b{white-space:nowrap;font:700 26px/1 "Barlow Condensed";text-align:right}.intr .il>b small{font-size:15px;margin-left:2px}.intr .il.itx{grid-template-columns:1fr;padding:5px 10px}.intr .il .ilb{font:700 15px/1.4 Barlow,sans-serif;text-align:left;white-space:normal}.ibon{margin:8px 0 0!important;font-size:14px!important}
 .ipk{display:grid;gap:8px;margin-top:2px}.two:has(.ipk){grid-template-columns:minmax(0,1fr)}.box:has(.ipk) .intd:not(.live):not(.icmis):not(.ipk .intd){display:none}
 .dlab{font-size:13px;color:var(--mute)}.dchips{display:flex;gap:6px;flex-wrap:wrap}
-.dchips{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))}.dchip span{text-align:center;line-height:1.1;hyphens:manual;max-width:100%;font:600 13px 'Barlow Condensed',Barlow,sans-serif;overflow-wrap:break-word}.dchip{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:6px 4px;border:1.5px solid var(--line);border-radius:6px;background:none;color:inherit;font:600 11px Barlow;cursor:pointer;opacity:.7}
-@media(max-width:480px){.dchips{grid-template-columns:repeat(6,minmax(0,1fr))!important}.dchip{grid-column:span 2}.dchip:nth-child(4){grid-column:2/span 2}}
+.dchips{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))}.dchip span{text-align:center;line-height:1.1;hyphens:manual;max-width:100%;font:600 clamp(10px,3vw,13px) 'Barlow Condensed',Barlow,sans-serif;overflow-wrap:break-word}.dchip{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:6px 4px;border:1.5px solid var(--line);border-radius:6px;background:none;color:inherit;font:600 11px Barlow;cursor:pointer;opacity:.7}
 .dchip.on{opacity:1;border-color:var(--lava);background:light-dark(#fff,#2f2a25);box-shadow:0 0 0 2px var(--lava) inset}
 .dhint{margin:2px 0;font-size:14px;padding:6px 10px;border-radius:4px;background:light-dark(#fde7d9,#3a2418)}
 .brief{display:grid;gap:8px;margin-top:6px}.bhelp{margin:0;font-size:13px;color:var(--mute)}
@@ -272,7 +273,7 @@ const INT={
  3:{lib:['Abattre leurs idoles','Reconquérir ce monde','Terrasser le tyran'],opp:['Montrer l’exemple','Cendres et décombres','Un vrai défi'],pil:['Effacer toute trace','Prendre des trophées','Extraction']}};
 const FAC={'Imperium':['Adepta Sororitas','Adeptus Custodes','Adeptus Mechanicus','Agents de l’Imperium','Astra Militarum','Black Templars','Blood Angels','Chevaliers Impériaux','Dark Angels','Deathwatch','Grey Knights','Space Marines','Space Wolves'],'Chaos':['Chevaliers du Chaos','Death Guard','Démons du Chaos','Emperor’s Children','Space Marines du Chaos','Thousand Sons','World Eaters'],'Xenos':['Aeldari','Cultes Genestealers','Drukhari','Ligues de Votann','Nécrons','Orks','T’au Empire','Tyranides']};
 const facOpts=sel=>{const all=Object.values(FAC).flat();return '<option value="">— à préciser —</option>'+(sel&&!all.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+Object.entries(FAC).map(([g,l])=>`<optgroup label="${g}">${l.map(f=>`<option ${f===sel?'selected':''}>${esc(f)}</option>`).join('')}</optgroup>`).join('')};
-const APP_VER='1.46',APP_DATE='10/12/2026';
+const APP_VER='1.47',APP_DATE='10/12/2026';
 for(const [i,t] of [['ver','v'+APP_VER],['ver2','Version '+APP_VER+' du '+APP_DATE]]){const e=document.getElementById(i);if(e)e.textContent=t}
 const S={cfg:null,j:[],b:[],m:[],p:[]};
 let db=null;
@@ -574,9 +575,22 @@ addEventListener('touchcancel',()=>{x0=null},{passive:true})})();
 /* ---------- suivi en direct ---------- */
 let cur=null;try{cur=localStorage.getItem('armaLive')}catch(e){}
 const setCur=id=>{cur=id;try{id?localStorage.setItem('armaLive',id):localStorage.removeItem('armaLive')}catch(e){}};
-const CAP={rd:15,game:45,br:10};
-function tot(g,s){let p=0,se=0;for(let r=1;r<=6;r++){const x=g.sc?.[s]?.['r'+r]||{};const c=r<=5?CAP.rd:CAP.game;p+=Math.min(+x.p||0,c);se+=Math.min(+x.s||0,c)}
-  p=Math.min(p,CAP.game);se=Math.min(se,CAP.game);const br=g.sc?.[s]?.br?CAP.br:0;return{p,s:se,br,pdv:p+se+br}}
+const CAP={rd:15,game:45,br:10,fix:20};
+const AGC_PDF='https://assets.warhammer-community.com/fre_09-12_warhammer40k_event_companion-vhkfs3ohos-bkdhf1lioi.pdf';
+const AGC_ORD=['crane','dague','croix','oeil','losange'];const AGC_P={};{let pg=9;for(let i=0;i<5;i++)for(let j=i;j<5;j++){AGC_P[AGC_ORD[i]+'-'+AGC_ORD[j]]=pg;pg+=3}}
+const agcPage=(d1,d2)=>{const [a,b]=[d1,d2].sort((x,y)=>AGC_ORD.indexOf(x)-AGC_ORD.indexOf(y));return AGC_P[a+'-'+b]};
+function agcHtml(g){const d1=g.a?.dispo,d2=g.b?.dispo;if(!d1||!d2)return '';const p0=agcPage(d1,d2);if(!p0)return '';const cur=g.agc||'';const nm=k=>esc(dName(k));
+  return `<div class="agc"><div class="agch"><b>Terrain · agencement</b><span class="muted">${dIcon(d1,18)} ${nm(d1)} contre ${dIcon(d2,18)} ${nm(d2)}</span></div>
+  <div class="agcb">${['A','B','C'].map((L,i)=>`<button type="button" class="cchip${cur===L?' on':''}" data-act="agc" data-v="${L}">${L}</button>`).join('')}<button type="button" class="cchip" data-act="agc" data-v="?">🎲 Au hasard</button></div>
+  ${cur?`<a class="agcl" href="${AGC_PDF}#page=${p0+'ABC'.indexOf(cur)}" target="_blank" rel="noopener">Voir le plan de l’agencement ${cur} (Compagnon de Rencontre, page ${p0+'ABC'.indexOf(cur)}) ↗</a>`:`<p class="muted" style="margin:4px 0 0;font-size:13px">Choisissez A, B ou C, ou tirez au sort. Plans : pages ${p0} à ${p0+2} du Compagnon de Rencontre.</p>`}</div>`}
+function tot(g,s,ovr){const sc=g.sc?.[s]||{};const fixe=sc.mode==='fixe';let p=0,se=0,c1=0,c2=0;
+  for(let r=1;r<=6;r++){const x={...(sc['r'+r]||{}),...(ovr&&ovr.r===r?{[ovr.f]:ovr.v}:{})};const c=r<=5?CAP.rd:CAP.game;
+    p+=Math.min(+x.p||0,c);if(fixe){se+=Math.min((+x.s1||0)+(+x.s2||0),c);c1+=+x.s1||0;c2+=+x.s2||0}else se+=Math.min(+x.s||0,c)}
+  p=Math.min(p,CAP.game);c1=Math.min(c1,CAP.fix);c2=Math.min(c2,CAP.fix);if(fixe)se=Math.min(se,c1+c2);se=Math.min(se,CAP.game);
+  const br=sc.br?CAP.br:0;return{p,s:se,c1,c2,fixe,br,pdv:p+se+br}}
+const catOf=f=>f==='p'?'p':'s';
+function maxVal(g,s,f,r){const x=g.sc?.[s]?.['r'+r]||{};let v=+x[f]||0;const T=w=>tot(g,s,{r,f,v:w})[catOf(f)];
+  while(v<200&&T(v+1)>T(v))v++;return v}
 const rLab=r=>r>=6?'Fin de bataille':'Round '+r;
 function ensureInts(g){const ph=+g.phase||active();const patch={};
   for(const k of['a','b']){const o=k==='a'?'b':'a';const A=pal(g[k]?.j);if(!A||!CHART[ph]?.[A])continue;const f=intentionFor(A,ph,g[k]?.dispo,g[o]?.dispo);if(f&&g[k].int!==f)patch[k]={int:f}}
@@ -591,6 +605,7 @@ function renderLive(){
   el.innerHTML=`<div class="live">
   <div class="secH" style="margin:0"><h2>${esc(pname(g.a.j))} contre ${esc(pname(g.b.j))}</h2><button class="linkb" data-act="leaveLive">Toutes les parties</button></div>
   <div class="rounds">${[1,2,3,4,5,6].map(n=>`<button type="button" data-act="round" data-n="${n}" class="${n===r?'on':''}">${n>5?'Fin':'<span class="rl">Round </span><span class="rs">R</span>'+n}</button>`).join('')}</div>
+  ${agcHtml(g)}
   <div class="prog"><i style="width:${Math.min(r,5)*20}%"></i></div>
   ${liveSide(g,'a',r)}${liveSide(g,'b',r)}
   <div class="liveNav"><button class="btn" data-act="round" data-n="${Math.max(1,r-1)}">Round précédent</button>${r<6?`<button class="btn main" data-act="round" data-n="${r+1}">${r<5?'Round suivant':'Fin de bataille'}</button>`:`<button class="btn main" data-act="endLive">Terminer et faire le rapport</button>`}</div>
@@ -599,23 +614,25 @@ function renderLive(){
 }
 function liveSide(g,s,r){const d=g[s]||{};const A=pal(d.j);const t=tot(g,s);const x=g.sc?.[s]?.['r'+r]||{};
   const stp=(f,label)=>`<div class="row"><span>${label}</span><div class="step"><button type="button" aria-label="Retirer 1" data-act="inc" data-s="${s}" data-f="${f}" data-v="-1">−</button><b>${+x[f]||0}</b><button type="button" aria-label="Ajouter 1" data-act="inc" data-s="${s}" data-f="${f}" data-v="1">+</button></div></div>`;
-  const room=f=>{const cur=+x[f]||0;const lim=r<=5?Math.min(CAP.rd,CAP.game-(t[f]-Math.min(cur,CAP.rd))):CAP.game-(t[f]-Math.min(cur,CAP.game));return Math.max(0,lim-cur)};
-  const chips=f=>{const rm=room(f);return `<div class="chips">${[2,3,4,5,10].map(v=>`<button type="button" class="chip" data-act="inc" data-s="${s}" data-f="${f}" data-v="${v}" ${rm<=0?'disabled':''}>+${v}</button>`).join('')}</div>${rm<=0?`<p class="capm">${t[f]>=CAP.game?`Maximum de la partie atteint (${CAP.game} PdV)`:`Maximum du round atteint (${CAP.rd} PdV)`}</p>`:''}`};
+  const room=f=>Math.max(0,maxVal(g,s,f,r)-(+x[f]||0));
+  const why=f=>{const c=catOf(f);if(t[c]>=CAP.game)return `Maximum de la partie atteint (${CAP.game} PdV)`;if((f==='s1'&&t.c1>=CAP.fix)||(f==='s2'&&t.c2>=CAP.fix))return `Maximum de cette carte atteint (${CAP.fix} PdV)`;return `Maximum du round atteint (${CAP.rd} PdV)`};
+  const chips=f=>{const rm=room(f);return `<div class="chips">${[2,3,4,5,10].map(v=>`<button type="button" class="chip" data-act="inc" data-s="${s}" data-f="${f}" data-v="${v}" ${rm<=0?'disabled':''}>+${v}</button>`).join('')}</div>${rm<=0?`<p class="capm">${why(f)}</p>`:''}`};
   const lbl=r<=5?`PdV ce round <small class="muted">(max ${CAP.rd})</small>`:'PdV en fin de bataille <small class="muted">(hors limite du round)</small>';
+  const fx=t.fixe;const smode=`<div class="smode"><button type="button" data-act="smode" data-s="${s}" data-m="tac" class="${fx?'':'on'}">Tactiques</button><button type="button" data-act="smode" data-s="${s}" data-m="fixe" class="${fx?'on':''}">Fixes</button></div>`;
+  const secs=fx?`${stp('s1',`Mission fixe 1 <small class="muted">(${t.c1}/${CAP.fix} sur la partie)</small>`)}${chips('s1')}${stp('s2',`Mission fixe 2 <small class="muted">(${t.c2}/${CAP.fix} sur la partie)</small>`)}${chips('s2')}<p class="muted" style="font-size:13px;margin:0 0 8px">${r<=5?`Les deux cartes ensemble : ${CAP.rd} PdV max par round.`:'Fin de bataille : hors limite du round.'}</p>`:`${stp('s',lbl)}${chips('s')}`;
   return `<article class="pcard" style="--c:${A?AL[A].c:'var(--ink)'}"><header><div><h3>${d.dispo?dIcon(d.dispo,24)+' ':''}${esc(pname(d.j))}</h3><span class="muted">${A?AL[A].n:''}${pj(d.j)?.faction?' · '+esc(pj(d.j).faction):''}</span></div><span class="pdvT">${t.pdv} PdV</span></header>
   <div class="row"><b style="font:700 17px 'Barlow Condensed'">Points de commandement</b><div class="step"><button type="button" aria-label="Retirer 1 PC" data-act="inc" data-s="${s}" data-f="cp" data-v="-1">−</button><b>${+g.sc?.[s]?.cp||0}</b><button type="button" aria-label="Ajouter 1 PC" data-act="inc" data-s="${s}" data-f="cp" data-v="1">+</button></div></div>
   ${d.dispo?'':`<div class="ldisp"><div class="dlab">Disposition des forces de ${esc(pname(d.j))}</div><div class="dchips">${DISPO.map(([k,n])=>`<button type="button" class="dchip" data-act="ldispo" data-s="${s}" data-d="${k}">${dIcon(k)}<span>${n}</span></button>`).join('')}</div></div>`}
   <div class="sect"><span>Intention · ${esc(d.int||(!d.dispo?'choisissez la disposition':!g[s==='a'?'b':'a']?.dispo?'en attente de l’adversaire':'non déterminée'))}</span><span>${t.p} / ${CAP.game} PdV</span></div>${intRules(d.int)?`<details class="intd live" data-k="${s}" ${openIntr.has(s)?'open':''}><summary>Règles de l’intention</summary>${intRules(d.int)}</details>`:''}${stp('p',lbl)}${chips('p')}
-  <div class="sect"><span>Missions secondaires</span><span>${t.s} / ${CAP.game} PdV</span></div>${stp('s',lbl)}${chips('s')}
+  <div class="sect"><span>Missions secondaires</span><span>${t.s} / ${CAP.game} PdV</span></div>${smode}${secs}
   <label class="brt"><input type="checkbox" data-act="br" data-s="${s}" ${g.sc?.[s]?.br?'checked':''}> Armée Parée au Combat (peinte) <b>+${CAP.br} PdV</b></label></article>`}
 let wq=Promise.resolve();const openIntr=new Set();
 document.addEventListener('toggle',e=>{const d=e.target;if(d.matches?.('details.intd.live'))d.open?openIntr.add(d.dataset.k):openIntr.delete(d.dataset.k)},true);
 function liveWrite(patch){const id=cur;db.collection('parties').doc(id).update(patch).catch(e=>{const z=$('sync');if(z)z.textContent='Dernière modification non enregistrée ('+(e?.code||'erreur')+').'})}
 function inc(s,f,v){const g=S.p.find(x=>x.id===cur);if(!g)return;const k='r'+(+g.round||1);
   if(f==='cp'){const now=Math.max(0,(+g.sc?.[s]?.cp||0)+v);const sc=structuredClone(g.sc||{});sc[s]={...(sc[s]||{}),cp:now};S.p=S.p.map(x=>x.id===cur?{...x,sc}:x);renderLive();liveWrite({sc:{[s]:{cp:now}}});return}
-  const r=+g.round||1,old=+g.sc?.[s]?.[k]?.[f]||0,t=tot(g,s);
-  const lim=r<=5?Math.min(CAP.rd,CAP.game-(t[f]-Math.min(old,CAP.rd))):CAP.game-(t[f]-Math.min(old,CAP.game));
-  const now=Math.max(0,Math.min(old+v,Math.max(lim,0)));if(now===old)return;
+  const r=+g.round||1,old=+g.sc?.[s]?.[k]?.[f]||0;
+  const now=v<0?Math.max(0,old+v):Math.min(old+v,maxVal(g,s,f,r));if(now===old)return;
   const sc=structuredClone(g.sc||{});sc[s]=sc[s]||{};sc[s][k]={...(sc[s][k]||{}),[f]:now};
   S.p=S.p.map(x=>x.id===cur?{...x,sc}:x);renderLive();liveWrite({sc:{[s]:{[k]:{[f]:now}}}})}
 function setRound(n){const g=S.p.find(x=>x.id===cur);if(!g||+g.round===n)return;S.p=S.p.map(x=>x.id===cur?{...x,round:n}:x);renderLive();liveWrite({round:n})}
@@ -668,7 +685,7 @@ dlg.addEventListener('submit',async e=>{e.preventDefault();if(!onSave)return;con
 function armDelete(fn){const d=$('del');if(!d)return;d.addEventListener('click',async()=>{if(d.dataset.arm){await fn();close()}else{d.dataset.arm=1;d.textContent='Confirmer la suppression'}})}
 
 /* ---------- dispositions des forces, briefing et choix visuel des intentions ---------- */
-const DISPO=[['crane','Prendre et Tenir'],['croix','Perturbation'],['dague','Éliminez l’Adversaire'],['losange','Atouts Prioritaires'],['oeil','Reconnaissance']];
+const DISPO=[['crane','Take and Hold'],['croix','Disrup\u00ADtion'],['dague','Purge the Foe'],['losange','Priority Assets'],['oeil','Recon\u00ADnais\u00ADsance']];
 const dIcon=(k,sz=30)=>{const v={
   crane:`<path d="M5 3h22v15c0 6-5 10-11 12C10 28 5 24 5 18z" fill="#2f7d3a" stroke="#fff" stroke-width="1.5"/><circle cx="16" cy="14" r="6" fill="#eee"/><rect x="12.5" y="18" width="7" height="4" rx="1" fill="#eee"/><circle cx="13.6" cy="14" r="1.6" fill="#2f7d3a"/><circle cx="18.4" cy="14" r="1.6" fill="#2f7d3a"/>`,
   losange:`<path d="M16 2l14 14-14 14L2 16z" fill="#b8901c" stroke="#fff" stroke-width="1.5"/><circle cx="16" cy="16" r="3" fill="#fff"/><path d="M16 6v5M16 21v5M6 16h5M21 16h5" stroke="#fff" stroke-width="2"/>`,
@@ -1000,6 +1017,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
   else if(a==='leaveLive'){setCur(null);renderLive()}
   else if(a==='round')setRound(+t.dataset.n);
   else if(a==='ldispo'){const g=S.p.find(x=>x.id===cur);if(g){const k=t.dataset.s,dv=t.dataset.d;S.p=S.p.map(x=>x.id===cur?{...x,[k]:{...x[k],dispo:dv}}:x);liveWrite({[k]:{dispo:dv}});renderLive()}}
+  else if(a==='smode'){const g=S.p.find(x=>x.id===cur);if(g){const k=t.dataset.s,m=t.dataset.m;const sc=structuredClone(g.sc||{});sc[k]={...(sc[k]||{}),mode:m};S.p=S.p.map(x=>x.id===cur?{...x,sc}:x);renderLive();liveWrite({sc:{[k]:{mode:m}}})}}
+  else if(a==='agc'){const g=S.p.find(x=>x.id===cur);if(g){let v=t.dataset.v;if(v==='?')v='ABC'[Math.floor(Math.random()*3)];S.p=S.p.map(x=>x.id===cur?{...x,agc:v}:x);renderLive();liveWrite({agc:v})}}
   else if(a==='inc')inc(t.dataset.s,t.dataset.f,+t.dataset.v);
   else if(a==='br'){const g=S.p.find(x=>x.id===cur);if(g){const sc=structuredClone(g.sc||{});const on=t.checked;sc[t.dataset.s]={...(sc[t.dataset.s]||{}),br:on};S.p=S.p.map(x=>x.id===cur?{...x,sc}:x);renderLive();liveWrite({sc:{[t.dataset.s]:{br:on}}})}}
   else if(a==='endLive')endLive();
