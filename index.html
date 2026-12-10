@@ -41,8 +41,8 @@ button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
 .hero{background:var(--card);border-bottom:2px solid var(--ink)}
 .hero .wrap{display:grid;gap:18px}
 .kick{font:600 15px Barlow;color:var(--lava)}
-.hero h1{font-size:clamp(34px,6vw,52px)}
-.phaseTxt{max-width:68ch;margin:6px 0 0}
+.hero h1{font-size:clamp(26px,4.6vw,42px);line-height:1.05}
+.phaseTxt{max-width:68ch;margin:6px 0 0;font-size:15px}
 .map{position:relative;width:100%;aspect-ratio:800/280;min-height:200px;border-radius:6px;overflow:hidden}
 .map svg{position:absolute;inset:0;width:100%;height:100%}
 .tug{display:flex;height:34px;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden}
@@ -254,7 +254,7 @@ const INT={
  3:{lib:['Abattre leurs idoles','Reconquérir ce monde','Terrasser le tyran'],opp:['Montrer l’exemple','Cendres et décombres','Un vrai défi'],pil:['Effacer toute trace','Prendre des trophées','Extraction']}};
 const FAC={'Imperium':['Adepta Sororitas','Adeptus Custodes','Adeptus Mechanicus','Agents de l’Imperium','Astra Militarum','Black Templars','Blood Angels','Chevaliers Impériaux','Dark Angels','Deathwatch','Grey Knights','Space Marines','Space Wolves'],'Chaos':['Chevaliers du Chaos','Death Guard','Démons du Chaos','Emperor’s Children','Space Marines du Chaos','Thousand Sons','World Eaters'],'Xenos':['Aeldari','Cultes Genestealers','Drukhari','Ligues de Votann','Nécrons','Orks','T’au Empire','Tyranides']};
 const facOpts=sel=>{const all=Object.values(FAC).flat();return '<option value="">— à préciser —</option>'+(sel&&!all.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+Object.entries(FAC).map(([g,l])=>`<optgroup label="${g}">${l.map(f=>`<option ${f===sel?'selected':''}>${esc(f)}</option>`).join('')}</optgroup>`).join('')};
-const APP_VER='1.30',APP_DATE='10/12/2026';
+const APP_VER='1.31',APP_DATE='10/12/2026';
 for(const [i,t] of [['ver','v'+APP_VER],['ver2','Version '+APP_VER+' du '+APP_DATE]]){const e=document.getElementById(i);if(e)e.textContent=t}
 const S={cfg:null,j:[],b:[],m:[],p:[]};
 let db=null;
