@@ -218,6 +218,7 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 </div></main>
 
 <style>
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);max-width:min(92vw,460px);padding:12px 16px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:15px;box-shadow:0 6px 20px rgb(0 0 0/.3);opacity:0;pointer-events:none;transition:.2s;z-index:30}#toast.on{opacity:1;transform:translate(-50%,0)}
 .ov{position:fixed;inset:0;background:rgb(0 0 0/.55);display:none;align-items:flex-start;justify-content:center;z-index:20;overflow-y:auto;padding:16px}
 .ov.on{display:flex}
 .dlg{background:var(--card);width:min(640px,100%);border-radius:6px;padding:18px;border-top:6px solid var(--lava)}
@@ -520,6 +521,7 @@ function inc(s,f,v){const g=S.p.find(x=>x.id===cur);if(!g)return;const k='r'+(+g
   const sc=structuredClone(g.sc||{});sc[s]=sc[s]||{};sc[s][k]={...(sc[s][k]||{}),[f]:now};
   S.p=S.p.map(x=>x.id===cur?{...x,sc}:x);renderLive();liveWrite({sc:{[s]:{[k]:{[f]:now}}}})}
 function setRound(n){const g=S.p.find(x=>x.id===cur);if(!g||+g.round===n)return;S.p=S.p.map(x=>x.id===cur?{...x,round:n}:x);renderLive();liveWrite({round:n})}
+function toast(m){let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.append(t)}t.textContent=m;t.className='on';clearTimeout(toast.h);toast.h=setTimeout(()=>t.className='',4000)}
 function liveForm(mid){
   const ms=S.m.filter(m=>m.statut!=='joue'&&!S.p.some(x=>x.match===m.id&&x.statut!=='terminee'));
   open(`<h2>Nouvelle partie</h2>
@@ -529,8 +531,13 @@ function liveForm(mid){
   <div class="f"><label for="${s}int">Intention</label><select id="${s}int" name="${s}int">${intOpts('',active(),'')}</select><input name="${s}intx" id="${s}intx" placeholder="Intention (texte libre)" style="display:none"></div></div>`).join('')}${foot(false)}`,
   async fd=>{const sd=s=>{let i=fd.get(s+'int');if(i==='__autre')i=(fd.get(s+'intx')||'').trim();return{j:fd.get(s+'j'),int:i||'',dispo:fd.get(s+'dispo')||''}};const A=sd('a'),B=sd('b');
     if(!A.j||!B.j||A.j===B.j)return 'Choisissez deux commandants différents.';
-    const ref=db.collection('parties').doc();await ref.set({phase:+fd.get('phase'),match:fd.get('match')||'',a:A,b:B,round:1,sc:{},statut:'en cours',t:Date.now()});
-    setCur(ref.id);go('partie');renderLive()});
+    const mt=fd.get('match')||'';const pair=[A.j,B.j].sort().join('-');
+    const same=S.p.find(x=>x.statut!=='terminee'&&((mt&&x.match===mt)||[x.a?.j,x.b?.j].sort().join('-')===pair));
+    if(same){setCur(same.id);go('partie');renderLive();toast('Cette bataille est déjà suivie : ouverture de la partie en cours.');return}
+    let id='live-'+(mt||pair);const col=db.collection('parties');
+    try{const ex=await col.doc(id).get();if(ex.exists){const d=ex.data();if(d.statut!=='terminee'){setCur(id);go('partie');renderLive();toast('Cette bataille vient d’être lancée sur un autre appareil : ouverture de la partie en cours.');return}id+='-'+Date.now()}}catch(e){}
+    await col.doc(id).set({phase:+fd.get('phase'),match:mt,a:A,b:B,round:1,sc:{},statut:'en cours',t:Date.now()});
+    setCur(id);go('partie');renderLive()});
   dlg.querySelector('.acts .main').textContent='Commencer';
   const sync=s=>{$(s+'intx').style.display=$(s+'int').value==='__autre'?'block':'none'};
   const refresh=s=>{$(s+'int').innerHTML=intOpts($(s+'j').value,+$('lp').value,'');sync(s)};
