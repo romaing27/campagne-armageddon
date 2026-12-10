@@ -458,6 +458,16 @@ function route(force){const v=typeof force==='string'?force:(location.hash||'#fr
 addEventListener('hashchange',()=>route());route();
 function go(v){try{if(location.hash!=='#'+v)location.hash='#'+v}catch(e){}route(v);scrollTo(0,0)}
 document.querySelectorAll('nav.tabs a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();go(a.getAttribute('href').slice(1))}));
+/* Swipe latéral pour changer d'onglet */
+(()=>{const T=['front','partie','batailles','joueurs','phases'];let x0=null,y0=0,t0=0;
+const scrollX=el=>{for(;el&&el!==document.body;el=el.parentElement){if(el.matches('input,textarea,select,nav.tabs'))return true;const cs=getComputedStyle(el);if(/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth+2)return true}return false};
+addEventListener('touchstart',e=>{if(e.touches.length!==1||document.getElementById('ov')?.classList.contains('on')||scrollX(e.target)){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});
+addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
+  if(Date.now()-t0>700||Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.6)return;
+  const cur=T.indexOf((document.querySelector('.view.on')?.id||'v-front').slice(2));const nx=cur+(dx<0?1:-1);if(nx<0||nx>=T.length)return;
+  go(T[nx]);const v=document.getElementById('v-'+T[nx]);v?.animate?.([{transform:`translateX(${dx<0?40:-40}px)`,opacity:.4},{transform:'none',opacity:1}],{duration:180,easing:'ease-out'});
+  document.querySelector('nav.tabs a.on')?.scrollIntoView({block:'nearest',inline:'center'})},{passive:true});
+addEventListener('touchcancel',()=>{x0=null},{passive:true})})();
 
 
 /* ---------- suivi en direct ---------- */
