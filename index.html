@@ -43,7 +43,7 @@ button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
 .kick{font:600 15px Barlow;color:var(--lava)}
 .hero h1{font-size:clamp(34px,6vw,52px)}
 .phaseTxt{max-width:68ch;margin:6px 0 0}
-.map{position:relative;width:100%;aspect-ratio:800/250;min-height:180px}
+.map{position:relative;width:100%;aspect-ratio:800/280;min-height:200px;border-radius:6px;overflow:hidden}
 .map svg{position:absolute;inset:0;width:100%;height:100%}
 .tug{display:flex;height:34px;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden}
 .tug div{display:flex;align-items:center;justify-content:center;color:#fff;font:700 15px "Barlow Condensed";white-space:nowrap;transition:flex .6s}
@@ -57,7 +57,7 @@ button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
       <h1 id="phTitle">Chargement du front…</h1>
       <p class="phaseTxt muted" id="phText"></p>
     </div>
-    <div class="map"><svg id="map" role="img" aria-label="Les trois lieux de la campagne"></svg></div>
+    <div class="map"><svg id="map" role="img" aria-label="Le front d’Armageddon : les trois phases de la campagne"></svg></div>
     <div>
       <h3 style="font-size:20px;margin-bottom:6px">Ascendant sur Armageddon <span class="muted" style="font:500 14px Barlow">· points narratifs</span></h3>
       <div class="tug" id="tug"></div>
@@ -254,7 +254,7 @@ const INT={
  3:{lib:['Abattre leurs idoles','Reconquérir ce monde','Terrasser le tyran'],opp:['Montrer l’exemple','Cendres et décombres','Un vrai défi'],pil:['Effacer toute trace','Prendre des trophées','Extraction']}};
 const FAC={'Imperium':['Adepta Sororitas','Adeptus Custodes','Adeptus Mechanicus','Agents de l’Imperium','Astra Militarum','Black Templars','Blood Angels','Chevaliers Impériaux','Dark Angels','Deathwatch','Grey Knights','Space Marines','Space Wolves'],'Chaos':['Chevaliers du Chaos','Death Guard','Démons du Chaos','Emperor’s Children','Space Marines du Chaos','Thousand Sons','World Eaters'],'Xenos':['Aeldari','Cultes Genestealers','Drukhari','Ligues de Votann','Nécrons','Orks','T’au Empire','Tyranides']};
 const facOpts=sel=>{const all=Object.values(FAC).flat();return '<option value="">— à préciser —</option>'+(sel&&!all.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+Object.entries(FAC).map(([g,l])=>`<optgroup label="${g}">${l.map(f=>`<option ${f===sel?'selected':''}>${esc(f)}</option>`).join('')}</optgroup>`).join('')};
-const APP_VER='1.28',APP_DATE='10/12/2026';
+const APP_VER='1.29',APP_DATE='10/12/2026';
 for(const [i,t] of [['ver','v'+APP_VER],['ver2','Version '+APP_VER+' du '+APP_DATE]]){const e=document.getElementById(i);if(e)e.textContent=t}
 const S={cfg:null,j:[],b:[],m:[],p:[]};
 let db=null;
@@ -348,21 +348,53 @@ function stats(){
 }
 
 function drawMap(){
-  const s=$('map'),ph=phases(),W=s.clientWidth||800,H=s.clientHeight||250;
-  const pts=[[.17,.62],[.5,.42],[.83,.3]].map(([x,y])=>[x*W,y*H]);
-  let g=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--lava)" stop-opacity=".28"/><stop offset="1" stop-color="var(--lava)" stop-opacity="0"/></linearGradient></defs>`;
-  g+=`<rect width="${W}" height="${H}" fill="url(#sky)"/>`;
-  const ridge=(base,amp,seed,op)=>{let d=`M0 ${H}`;for(let i=0;i<=24;i++){const x=i/24*W;const y=H*base-Math.abs(Math.sin(i*seed))*H*amp-(i%5===2?H*amp*.6:0);d+=` L${x.toFixed(1)} ${y.toFixed(1)}`}return `<path d="${d} L${W} ${H}Z" fill="var(--ink)" opacity="${op}"/>`};
-  g+=ridge(.72,.3,1.7,.12)+ridge(.86,.22,2.3,.2);
-  g+=`<path d="M${pts[0]} Q${W*.33} ${H*.2} ${pts[1]} T${pts[2]}" fill="none" stroke="var(--lava)" stroke-width="3" stroke-dasharray="8 7"/>`;
+  const s=$('map'),ph=phases(),W=s.clientWidth||800,H=s.clientHeight||250,nar=W<560;
+  let r=7;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
+  const pts=[[.16,.7],[.5,.6],[.84,.66]].map(([x,y])=>[x*W,y*H]);
+  let g=`<defs>
+  <linearGradient id="msky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1210" stop-opacity=".0"/><stop offset=".55" stop-color="#ff6a1a" stop-opacity=".22"/><stop offset="1" stop-color="#ff3d00" stop-opacity=".45"/></linearGradient>
+  <radialGradient id="mglow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb347" stop-opacity=".9"/><stop offset=".4" stop-color="#ff5a1f" stop-opacity=".45"/><stop offset="1" stop-color="#ff3d00" stop-opacity="0"/></radialGradient>
+  <linearGradient id="mlava" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd36b"/><stop offset="1" stop-color="#ff3d00"/></linearGradient>
+  <filter id="mblur"><feGaussianBlur stdDeviation="6"/></filter></defs>`;
+  g+=`<rect width="${W}" height="${H}" fill="#1d1411"/><rect width="${W}" height="${H}" fill="url(#msky)"/>`;
+  // nuages de cendre
+  for(let i=0;i<7;i++){const cx=rnd()*W,cy=H*(.08+rnd()*.25),rx=W*(.08+rnd()*.12);g+=`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${rx*.22}" fill="#b9a89a" opacity="${.06+rnd()*.07}" filter="url(#mblur)"/>`}
+  // volcan à gauche, lueur
+  const vx=W*.1,vb=H*.62;
+  g+=`<circle cx="${vx}" cy="${H*.2}" r="${H*.35}" fill="url(#mglow)" opacity=".55"/>`;
+  g+=`<path d="M${vx-W*.16} ${vb} L${vx-W*.025} ${H*.2} L${vx+W*.025} ${H*.2} L${vx+W*.17} ${vb}Z" fill="#2b1e19"/>`;
+  g+=`<path d="M${vx-W*.006} ${H*.21} L${vx-W*.03} ${H*.36} L${vx-W*.018} ${H*.45} L${vx-W*.05} ${vb}" fill="none" stroke="url(#mlava)" stroke-width="3" stroke-linejoin="round" opacity=".85"/><path d="M${vx+W*.008} ${H*.21} L${vx+W*.03} ${H*.33} L${vx+W*.06} ${H*.5}" fill="none" stroke="url(#mlava)" stroke-width="2" opacity=".6"/><ellipse cx="${vx}" cy="${H*.2}" rx="${W*.028}" ry="3" fill="#ffb347"/>`;
+  g+=`<path d="M${vx-W*.02} ${H*.18} q${W*.03} ${-H*.12} ${W*.08} ${-H*.14}" fill="none" stroke="#8c7a6d" stroke-width="${H*.06}" stroke-linecap="round" opacity=".25" filter="url(#mblur)"/>`;
+  // ruche à l'horizon (droite)
+  let hive=`M${W*.55} ${H*.62}`;let x=W*.55;
+  while(x<W*1.02){const w=W*(.012+rnd()*.025),h=H*(.1+rnd()*.32)*(1-Math.abs(x/W-.78)*1.6);hive+=` L${x} ${H*.62-h} L${x+w*.5} ${H*.62-h-(rnd()<.3?H*.08:0)} L${x+w} ${H*.62-h}`;x+=w}
+  g+=`<path d="${hive} L${W*1.02} ${H*.62} Z" fill="#2a1d18"/>`;
+  for(let i=0;i<26;i++){const wx=W*(.6+rnd()*.38),wy=H*(.36+rnd()*.24);g+=`<rect x="${wx}" y="${wy}" width="2" height="2" fill="#ffb347" opacity="${.35+rnd()*.5}"/>`}
+  // plaines de cendre
+  const ridge=(base,amp,seed,op)=>{let d=`M0 ${H}`;for(let i=0;i<=30;i++){const X=i/30*W;const Y=H*base-Math.abs(Math.sin(i*seed+1))*H*amp;d+=` L${X.toFixed(1)} ${Y.toFixed(1)}`}return `<path d="${d} L${W} ${H}Z" fill="${op}"/>`};
+  g+=ridge(.74,.06,1.3,'#22170f')+ridge(.86,.05,2.1,'#150e0b');
+  // braises
+  for(let i=0;i<30;i++){const ex=rnd()*W,ey=H*(.15+rnd()*.7);g+=`<circle cx="${ex}" cy="${ey}" r="${.6+rnd()*1.4}" fill="#ffb347" opacity="${.25+rnd()*.5}"><animate attributeName="cy" values="${ey};${ey-H*.15}" dur="${4+rnd()*5}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0" dur="${4+rnd()*5}s" repeatCount="indefinite"/></circle>`}
+  // ligne de front
+  g+=`<path d="M${pts[0][0]} ${pts[0][1]} C${W*.3} ${H*.48} ${W*.38} ${H*.78} ${pts[1][0]} ${pts[1][1]} S${W*.72} ${H*.5} ${pts[2][0]} ${pts[2][1]}" fill="none" stroke="var(--lava)" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round" opacity=".9"/>`;
+  const ROM=['I','II','III'];
+  const icon=(i,x,y)=>i===0?`<path d="M${x-7} ${y+5} L${x-2} ${y-5} L${x+2} ${y-5} L${x+7} ${y+5}Z" fill="currentColor"/><path d="M${x-1} ${y-6} l1 -4 l1 4" stroke="#ffb347" stroke-width="1.5" fill="none"/>`
+    :i===1?`<path d="M${x-7} ${y+5} V${y-3} h3 v-3 h2 v3 h4 v-3 h2 v3 h3 V${y+5}Z" fill="currentColor"/>`
+    :`<path d="M${x} ${y-7} c-5 0 -7 3 -7 6 c0 2 1 3 2 4 v2 h10 v-2 c1 -1 2 -2 2 -4 c0 -3 -2 -6 -7 -6Z" fill="currentColor"/><circle cx="${x-2.5}" cy="${y-1}" r="1.6" fill="#2a201c"/><circle cx="${x+2.5}" cy="${y-1}" r="1.6" fill="#2a201c"/>`;
   pts.forEach(([x,y],i)=>{
-    const p=ph[i]||{};const c=p.controle&&AL[p.controle]?AL[p.controle].c:'var(--card)';const on=p.n===active();
-    if(on)g+=`<circle cx="${x}" cy="${y}" r="26" fill="none" stroke="var(--lava)" stroke-width="3" opacity=".6"/>`;
-    g+=`<path d="M${x-18} ${y+14} L${x} ${y-20} L${x+18} ${y+14}Z" fill="${c}" stroke="var(--ink)" stroke-width="2"/>`;
-    g+=`<path d="M${x-5} ${y-10} L${x} ${y-20} L${x+5} ${y-10}" fill="var(--lava)"/>`;
-    const nar=W<520;const lx=Math.min(Math.max(x,70),W-70);
-    g+=`<text x="${lx}" y="${y+38}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="${nar?14:19}" fill="var(--ink)">${esc(nar?'Phase '+(i+1):'Phase '+(i+1)+' · '+(p.lieu||'?'))}</text>`;
-    if(!nar)g+=`<text x="${lx}" y="${y+56}" text-anchor="middle" font-family="Barlow" font-size="13" fill="var(--mute)">${esc(p.controle?'Tenu par les '+AL[p.controle].n:(on?'En cours':'À venir'))}</text>`;
+    const p=ph[i]||{};const c=p.controle&&AL[p.controle]?AL[p.controle].c:null;const on=p.n===active();const done=p.statut==='terminée';
+    const fh=H*.3;const top=y-fh;
+    if(on)g+=`<circle cx="${x}" cy="${y}" r="${H*.14}" fill="url(#mglow)" opacity=".75"><animate attributeName="opacity" values=".45;.85;.45" dur="2.6s" repeatCount="indefinite"/></circle>`;
+    g+=`<ellipse cx="${x}" cy="${y+3}" rx="16" ry="4" fill="#000" opacity=".45"/>`;
+    g+=`<line x1="${x}" y1="${y+3}" x2="${x}" y2="${top}" stroke="#d9cabb" stroke-width="2.5"/><circle cx="${x}" cy="${top-2}" r="3" fill="#d9cabb"/>`;
+    const fw=nar?34:42,fy=top+4;
+    g+=`<path d="M${x} ${fy} h${fw} l-6 ${fh*.22} l6 ${fh*.22} h-${fw}Z" fill="${c||'#2a201c'}" stroke="#e9dccf" stroke-width="1.5" opacity="${!c&&!on&&!done?.8:1}"/>`;
+    g+=`<g style="color:#f4ebe1">${icon(i,x+fw*.42,fy+fh*.22)}</g>`;
+    g+=`<text x="${x-6}" y="${fy+fh*.3}" text-anchor="end" font-family="Barlow Condensed" font-weight="700" font-size="${nar?20:26}" fill="#f4ebe1" opacity="${on?1:.75}">${ROM[i]}</text>`;
+    const lx=Math.min(Math.max(x,nar?44:80),W-(nar?44:80));
+    const nom=p.lieu||p.nom||'Phase '+(i+1);
+    g+=`<text x="${lx}" y="${y+22}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="${nar?13:17}" fill="#f4ebe1" paint-order="stroke" stroke="#150e0b" stroke-width="3">${esc(nar&&nom.length>18?nom.slice(0,17)+'…':nom)}</text>`;
+    g+=`<text x="${lx}" y="${y+(nar?36:40)}" text-anchor="middle" font-family="Barlow" font-size="${nar?11:13}" fill="${c||(on?'#ff8a3d':'#bfae9f')}" paint-order="stroke" stroke="#150e0b" stroke-width="3" font-weight="${c||on?700:400}">${esc(c?(nar?AL[p.controle].n:'Tenu par les '+AL[p.controle].n):(on?'En cours':done?'Terminée':'À venir'))}</text>`;
   });
   s.innerHTML=g;
 }
