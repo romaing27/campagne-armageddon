@@ -121,7 +121,7 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .step button,.chip{min-width:44px;min-height:44px;border:1.5px solid var(--ink);background:transparent;border-radius:4px;font:700 20px Barlow;cursor:pointer}
 .step b{min-width:34px;text-align:center;font:700 22px "Barlow Condensed"}
 .chip{font-size:16px;padding:0 10px}.chip:disabled{opacity:.35;cursor:default}.capm{margin:4px 0 0;font-size:13px;color:var(--lava);font-weight:600}.ldisp{padding:8px 14px 10px;display:grid;gap:6px;background:light-dark(#fde7d9,#3a2418)}.smode{display:flex;gap:6px;margin:8px 14px 2px}.pcard .capm,.pcard>p.muted{padding:0 14px}.pcard .capm{margin:-4px 0 8px}.smode button{flex:1;min-height:36px;border:1.5px solid var(--line);border-radius:18px;background:none;color:inherit;font:700 15px "Barlow Condensed";cursor:pointer}.smode button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.agc{border:1.5px solid var(--line);border-radius:6px;padding:8px 12px;margin:8px 0}.agch{display:flex;flex-direction:column;gap:2px}.agch b{font:700 17px "Barlow Condensed"}.agch span{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:14px}.agcb{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.agcl{display:inline-block;margin-top:6px;color:var(--lava);font-weight:600}
+.agc{border:1.5px solid var(--line);border-radius:6px;padding:8px 12px;margin:8px 0}.agc>summary{cursor:pointer;font:700 17px "Barlow Condensed";min-height:30px}.agcimg{display:block;width:100%;max-width:560px;margin:8px auto 0;border-radius:4px;min-height:120px;background:var(--line)}.agch{display:flex;flex-direction:column;gap:2px}.agch b{font:700 17px "Barlow Condensed"}.agch span{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:14px}.agcb{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.agcl{display:inline-block;margin-top:6px;color:var(--lava);font-weight:600}
 .brt{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:15px;min-height:44px}.brt b{margin-left:auto}.brt input{width:20px;height:20px}
 .mis{display:flex;flex-direction:column;gap:2px}.mis small{color:var(--mute)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 10px}
@@ -273,7 +273,7 @@ const INT={
  3:{lib:['Abattre leurs idoles','Reconquérir ce monde','Terrasser le tyran'],opp:['Montrer l’exemple','Cendres et décombres','Un vrai défi'],pil:['Effacer toute trace','Prendre des trophées','Extraction']}};
 const FAC={'Imperium':['Adepta Sororitas','Adeptus Custodes','Adeptus Mechanicus','Agents de l’Imperium','Astra Militarum','Black Templars','Blood Angels','Chevaliers Impériaux','Dark Angels','Deathwatch','Grey Knights','Space Marines','Space Wolves'],'Chaos':['Chevaliers du Chaos','Death Guard','Démons du Chaos','Emperor’s Children','Space Marines du Chaos','Thousand Sons','World Eaters'],'Xenos':['Aeldari','Cultes Genestealers','Drukhari','Ligues de Votann','Nécrons','Orks','T’au Empire','Tyranides']};
 const facOpts=sel=>{const all=Object.values(FAC).flat();return '<option value="">— à préciser —</option>'+(sel&&!all.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+Object.entries(FAC).map(([g,l])=>`<optgroup label="${g}">${l.map(f=>`<option ${f===sel?'selected':''}>${esc(f)}</option>`).join('')}</optgroup>`).join('')};
-const APP_VER='1.47',APP_DATE='10/12/2026';
+const APP_VER='1.48',APP_DATE='10/12/2026';
 for(const [i,t] of [['ver','v'+APP_VER],['ver2','Version '+APP_VER+' du '+APP_DATE]]){const e=document.getElementById(i);if(e)e.textContent=t}
 const S={cfg:null,j:[],b:[],m:[],p:[]};
 let db=null;
@@ -547,6 +547,7 @@ function renderCards(){const el=$('cartes');if(!el)return;
   else if(cTab==='relique')h=AK.map(al=>`<div class="cgrp"><div class="cal" style="--c:${AL[al].c}">${AL[al].n}</div><div class="cgrid">${CAT.filter(c=>c.t==='relique'&&c.al===al).map(c=>`<div style="--c:${AL[al].c}">${rwHtml(c.nom)}</div>`).join('')}</div></div>`).join('');
   else h=`<p class="muted" style="margin:0 0 8px">Gagnés par le perdant d’une bataille (les deux en cas d’égalité).</p><div class="cgrid">${CAT.filter(c=>c.t==='talent').map(c=>rwHtml(c.nom)).join('')}</div>`;
   el.innerHTML=h||'<p class="muted">Aucune carte.</p>'}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-agcl]');if(!t)return;const g=S.p.find(x=>x.id===cur);if(!g)return;let v=t.dataset.agcl;if(v==='?')v='ABC'[Math.floor(Math.random()*3)];S.p=S.p.map(x=>x.id===cur?{...x,agc:v}:x);renderLive();liveWrite({agc:v})});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-goint]');if(!b)return;cTab='int';cPh=+b.dataset.ph;renderCards();
   const c=[...document.querySelectorAll('#cartes .icard')].find(x=>x.dataset.int===norm(b.dataset.goint));if(!c)return;
   const d=c.querySelector('details');if(d)d.open=true;const n=document.querySelector('nav.tabs');scrollTo({top:c.getBoundingClientRect().top+scrollY-(n?.offsetHeight||0)-10,behavior:'smooth'});
@@ -579,10 +580,17 @@ const CAP={rd:15,game:45,br:10,fix:20};
 const AGC_PDF='https://assets.warhammer-community.com/fre_09-12_warhammer40k_event_companion-vhkfs3ohos-bkdhf1lioi.pdf';
 const AGC_ORD=['crane','dague','croix','oeil','losange'];const AGC_P={};{let pg=9;for(let i=0;i<5;i++)for(let j=i;j<5;j++){AGC_P[AGC_ORD[i]+'-'+AGC_ORD[j]]=pg;pg+=3}}
 const agcPage=(d1,d2)=>{const [a,b]=[d1,d2].sort((x,y)=>AGC_ORD.indexOf(x)-AGC_ORD.indexOf(y));return AGC_P[a+'-'+b]};
-function agcHtml(g){const d1=g.a?.dispo,d2=g.b?.dispo;if(!d1||!d2)return '';const p0=agcPage(d1,d2);if(!p0)return '';const cur=g.agc||'';const nm=k=>esc(dName(k));
-  return `<div class="agc"><div class="agch"><b>Terrain · agencement</b><span class="muted">${dIcon(d1,18)} ${nm(d1)} contre ${dIcon(d2,18)} ${nm(d2)}</span></div>
-  <div class="agcb">${['A','B','C'].map((L,i)=>`<button type="button" class="cchip${cur===L?' on':''}" data-act="agc" data-v="${L}">${L}</button>`).join('')}<button type="button" class="cchip" data-act="agc" data-v="?">🎲 Au hasard</button></div>
-  ${cur?`<a class="agcl" href="${AGC_PDF}#page=${p0+'ABC'.indexOf(cur)}" target="_blank" rel="noopener">Voir le plan de l’agencement ${cur} (Compagnon de Rencontre, page ${p0+'ABC'.indexOf(cur)}) ↗</a>`:`<p class="muted" style="margin:4px 0 0;font-size:13px">Choisissez A, B ou C, ou tirez au sort. Plans : pages ${p0} à ${p0+2} du Compagnon de Rencontre.</p>`}</div>`}
+let agcKey=null;const agcCache={};
+function agcKeyP(){if(!agcKey){const code=groupCode()||'';agcKey=crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']).then(k=>crypto.subtle.deriveKey({name:'PBKDF2',salt:new TextEncoder().encode('armageddon-agencements'),iterations:150000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt']))}return agcKey}
+function agcImg(pg){return agcCache[pg]||(agcCache[pg]=(async()=>{const r=await fetch('agc/'+pg+'.bin');if(!r.ok)throw 0;const buf=new Uint8Array(await r.arrayBuffer());const k=await agcKeyP();
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},k,buf.slice(12));return URL.createObjectURL(new Blob([pt],{type:'image/jpeg'}))})().catch(e=>{delete agcCache[pg];throw e}))}
+function hydrateAgc(root=document){root.querySelectorAll('img.agcimg[data-pg]:not([src])').forEach(im=>{agcImg(+im.dataset.pg).then(u=>{im.src=u}).catch(()=>{im.replaceWith(Object.assign(document.createElement('a'),{href:AGC_PDF+'#page='+im.dataset.pg,target:'_blank',rel:'noopener',className:'agcl',textContent:'Plan indisponible ici : voir la page '+im.dataset.pg+' du Compagnon de Rencontre ↗'}))})})}
+function agcBlock(d1,d2,cur,act){const p0=agcPage(d1,d2);if(!p0)return '';const nm=k=>esc(dName(k).replace(/­/g,''));const pg=cur?p0+'ABC'.indexOf(cur):0;
+  return `<div class="agch"><b>Terrain · agencement${cur?' '+cur:''}</b><span class="muted">${dIcon(d1,18)} ${nm(d1)} contre ${dIcon(d2,18)} ${nm(d2)}</span></div>
+  <div class="agcb">${['A','B','C'].map(L=>`<button type="button" class="cchip${cur===L?' on':''}" data-${act}="${L}">${L}</button>`).join('')}<button type="button" class="cchip" data-${act}="?">🎲 Au hasard</button></div>
+  ${cur?`<img class="agcimg" data-pg="${pg}" alt="Plan de l’agencement ${cur}">`:`<p class="muted" style="margin:6px 0 0;font-size:13px">Choisissez A, B ou C, ou tirez au sort.</p>`}`}
+function agcHtml(g){const d1=g.a?.dispo,d2=g.b?.dispo;if(!d1||!d2||!agcPage(d1,d2))return '';
+  return `<details class="agc"${g.agc?'':' open'}><summary>${g.agc?`Terrain · agencement ${g.agc}`:'Terrain · choisir l’agencement'}</summary>${agcBlock(d1,d2,g.agc,'agcl')}</details>`}
 function tot(g,s,ovr){const sc=g.sc?.[s]||{};const fixe=sc.mode==='fixe';let p=0,se=0,c1=0,c2=0;
   for(let r=1;r<=6;r++){const x={...(sc['r'+r]||{}),...(ovr&&ovr.r===r?{[ovr.f]:ovr.v}:{})};const c=r<=5?CAP.rd:CAP.game;
     p+=Math.min(+x.p||0,c);if(fixe){se+=Math.min((+x.s1||0)+(+x.s2||0),c);c1+=+x.s1||0;c2+=+x.s2||0}else se+=Math.min(+x.s||0,c)}
@@ -611,6 +619,7 @@ function renderLive(){
   <div class="liveNav"><button class="btn" data-act="round" data-n="${Math.max(1,r-1)}">Round précédent</button>${r<6?`<button class="btn main" data-act="round" data-n="${r+1}">${r<5?'Round suivant':'Fin de bataille'}</button>`:`<button class="btn main" data-act="endLive">Terminer et faire le rapport</button>`}</div>
   <div class="liveNav"><button class="linkb" data-act="endLive">Terminer la partie maintenant</button><button class="linkb" data-act="dropLive">Abandonner ce suivi</button></div>
   <div class="sync" id="sync"></div></div>`;
+  hydrateAgc($('live'));
 }
 function liveSide(g,s,r){const d=g[s]||{};const A=pal(d.j);const t=tot(g,s);const x=g.sc?.[s]?.['r'+r]||{};
   const stp=(f,label)=>`<div class="row"><span>${label}</span><div class="step"><button type="button" aria-label="Retirer 1" data-act="inc" data-s="${s}" data-f="${f}" data-v="-1">−</button><b>${+x[f]||0}</b><button type="button" aria-label="Ajouter 1" data-act="inc" data-s="${s}" data-f="${f}" data-v="1">+</button></div></div>`;
@@ -643,7 +652,7 @@ function liveForm(mid){
   <div class="f"><label for="lm">Match prévu (facultatif)</label><select id="lm" name="match"><option value="">— aucun —</option>${ms.map(m=>`<option value="${esc(m.id)}" data-ph="${+m.phase||active()}" ${m.id===mid?'selected':''}>${esc(pname(m.a))} contre ${esc(pname(m.b))} (phase ${m.phase})</option>`).join('')}</select></div>
   <input type="hidden" id="lp" name="phase" value="${active()}">
   ${['a','b'].map(s=>`<div class="box"><h3>Joueur ${s.toUpperCase()}</h3><div class="f"><label for="${s}j">Commandant</label><select id="${s}j" name="${s}j">${pOpts()}</select></div>
-  <div class="f"><label for="${s}int">Intention</label><select id="${s}int" name="${s}int">${intOpts('',active(),'')}</select><input name="${s}intx" id="${s}intx" placeholder="Intention (texte libre)" style="display:none"></div></div>`).join('')}${foot(false)}`,
+  <div class="f"><label for="${s}int">Intention</label><select id="${s}int" name="${s}int">${intOpts('',active(),'')}</select><input name="${s}intx" id="${s}intx" placeholder="Intention (texte libre)" style="display:none"></div></div>`).join('')}<input type="hidden" id="lagc" name="agc" value=""><div class="agc" id="lagcbox" style="display:none"></div>${foot(false)}`,
   async fd=>{const sd=s=>{let i=fd.get(s+'int');if(i==='__autre')i=(fd.get(s+'intx')||'').trim();return{j:fd.get(s+'j'),int:i||'',dispo:fd.get(s+'dispo')||''}};let A=sd('a'),B=sd('b');
     if(!A.j||!B.j||A.j===B.j)return 'Choisissez deux commandants différents.';
     const mt=fd.get('match')||'';const pair=[A.j,B.j].sort().join('-');const mm=mt&&S.m.find(x=>x.id===mt);
@@ -656,9 +665,12 @@ function liveForm(mid){
     if(same)return join(same.id,same,'Cette bataille est déjà suivie : ouverture de la partie en cours.');
     let id='live-'+(mt||pair);
     try{const ex=await col.doc(id).get();if(ex.exists){const d=ex.data();if(d.statut!=='terminee')return join(id,d,'Cette bataille vient d’être lancée sur un autre appareil : ouverture de la partie en cours.');id+='-'+Date.now()}}catch(e){}
-    await col.doc(id).update({phase:+fd.get('phase'),match:mt,a:side(A),b:side(B),statut:'en cours',t:Date.now()});
+    await col.doc(id).update({phase:+fd.get('phase'),match:mt,a:side(A),b:side(B),statut:'en cours',t:Date.now(),...(fd.get('agc')?{agc:fd.get('agc')}:{})});
     setCur(id);go('partie');renderLive()});
   dlg.querySelector('.acts .main').textContent='Commencer';
+  const updAgc=()=>{const bx=$('lagcbox');if(!bx)return;const d1=$('adispo')?.value,d2=$('bdispo')?.value;const key=d1+'|'+d2+'|'+$('lagc').value;if(bx.dataset.k===key)return;bx.dataset.k=key;
+    if(!d1||!d2){bx.style.display='none';return}bx.style.display='';bx.innerHTML=agcBlock(d1,d2,$('lagc').value,'agcf');hydrateAgc(bx)};
+  dlg.addEventListener('click',e=>{const t=e.target.closest('[data-agcf]');if(t){let v=t.dataset.agcf;if(v==='?')v='ABC'[Math.floor(Math.random()*3)];$('lagc').value=v}setTimeout(updAgc,0)});updAgc();
   const sync=s=>{$(s+'intx').style.display=$(s+'int').value==='__autre'?'block':'none'};
   const refresh=s=>{$(s+'int').innerHTML=intOpts($(s+'j').value,+$('lp').value,'');sync(s)};
   for(const s of['a','b']){$(s+'j').onchange=()=>refresh(s);$(s+'int').onchange=()=>sync(s)}
@@ -1018,7 +1030,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
   else if(a==='round')setRound(+t.dataset.n);
   else if(a==='ldispo'){const g=S.p.find(x=>x.id===cur);if(g){const k=t.dataset.s,dv=t.dataset.d;S.p=S.p.map(x=>x.id===cur?{...x,[k]:{...x[k],dispo:dv}}:x);liveWrite({[k]:{dispo:dv}});renderLive()}}
   else if(a==='smode'){const g=S.p.find(x=>x.id===cur);if(g){const k=t.dataset.s,m=t.dataset.m;const sc=structuredClone(g.sc||{});sc[k]={...(sc[k]||{}),mode:m};S.p=S.p.map(x=>x.id===cur?{...x,sc}:x);renderLive();liveWrite({sc:{[k]:{mode:m}}})}}
-  else if(a==='agc'){const g=S.p.find(x=>x.id===cur);if(g){let v=t.dataset.v;if(v==='?')v='ABC'[Math.floor(Math.random()*3)];S.p=S.p.map(x=>x.id===cur?{...x,agc:v}:x);renderLive();liveWrite({agc:v})}}
+  else if(a==='agc_unused'){const g=S.p.find(x=>x.id===cur);if(g){let v=t.dataset.v;if(v==='?')v='ABC'[Math.floor(Math.random()*3)];S.p=S.p.map(x=>x.id===cur?{...x,agc:v}:x);renderLive();liveWrite({agc:v})}}
   else if(a==='inc')inc(t.dataset.s,t.dataset.f,+t.dataset.v);
   else if(a==='br'){const g=S.p.find(x=>x.id===cur);if(g){const sc=structuredClone(g.sc||{});const on=t.checked;sc[t.dataset.s]={...(sc[t.dataset.s]||{}),br:on};S.p=S.p.map(x=>x.id===cur?{...x,sc}:x);renderLive();liveWrite({sc:{[t.dataset.s]:{br:on}}})}}
   else if(a==='endLive')endLive();
