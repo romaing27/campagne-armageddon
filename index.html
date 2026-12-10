@@ -175,7 +175,7 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .brief{display:grid;gap:2px;margin-top:6px}.brow{display:grid;grid-template-columns:78px 72px minmax(0,1fr);align-items:center;gap:6px;padding:4px 6px;border-radius:4px;font-size:13px;opacity:.55}
 .brow.mine{opacity:.85}.brow.on{opacity:1;background:light-dark(#fde7d9,#3a2418);outline:2px solid var(--lava)}.brow i{font-size:10px;margin:0 2px;color:var(--mute)}.brow b{font:700 15px "Barlow Condensed"}.bm,.bo{display:flex;align-items:center;flex-wrap:wrap}
 .icard{position:relative;border:1.5px solid var(--line);border-left:6px solid var(--c);border-radius:6px;background:light-dark(#efeae2,#26221f);transition:opacity .15s}
-.icard{min-width:0}.icard.dim{opacity:.72}.icard.dim:has(details[open]){opacity:1}.icard small,.icard b{overflow-wrap:anywhere}.icard.on{border-color:var(--c);background:light-dark(#fff,#2f2a25);box-shadow:0 0 0 2px var(--c) inset;opacity:1}
+.icard{min-width:0}.icard.dim{opacity:.72}.icard.ro .icsel{cursor:default}.icard.ro:not(.on) .ick{visibility:hidden}.icard.dim:has(details[open]){opacity:1}.icard small,.icard b{overflow-wrap:anywhere}.icard.on{border-color:var(--c);background:light-dark(#fff,#2f2a25);box-shadow:0 0 0 2px var(--c) inset;opacity:1}
 .icsel{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:10px 40px 8px 12px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;min-height:52px}
 .icsel b{font:700 20px/1.1 "Barlow Condensed"}.icsel small{font-size:13px;line-height:1.35;color:var(--mute)}.icsel small.ia{color:var(--ink)}.icsel small.imp{color:var(--c);font-weight:700}
 .icard .ick{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff}
@@ -582,6 +582,7 @@ function enhanceInt(){const sels=[...dlg.querySelectorAll('select[id$="int"]')];
     const draw=()=>{const pid=$(s+'j')?.value;const A=pal(pid);const ph=+($('ph')||$('lp'))?.value||active();
       if(pid&&!hid.value&&!hid.dataset.touched)hid.value=lastDispo(pid);
       const opp=$(o+'dispo')?.value||'';const forced=A?intentionFor(A,ph,hid.value,opp):'';
+      const auto0=!!(A&&CHART[ph]?.[A]);if(auto0)delete sel.dataset.manual;
       if(forced&&sel.value!==forced&&!sel.dataset.manual&&[...sel.options].some(x=>x.value===forced)){auto=true;sel.value=forced;sel.dispatchEvent(new Event('change'));auto=false}
       const opts=[...sel.options].filter(x=>x.value&&x.value!=='__autre');const c=A?AL[A].c:'var(--lava)';
       const chips=`<div class="dlab">Disposition des forces de ${esc(pname(pid)||'ce joueur')}</div><div class="dchips">${DISPO.map(([k,n])=>`<button type="button" class="dchip${hid.value===k?' on':''}" data-d="${k}" title="${n}">${dIcon(k)}<span>${n}</span></button>`).join('')}</div>`;
@@ -589,9 +590,9 @@ function enhanceInt(){const sels=[...dlg.querySelectorAll('select[id$="int"]')];
       box.innerHTML=chips+(hint?`<p class="dhint">${hint}</p>`:'')+(A?`<details class="intd"><summary>Rappel du briefing des ${esc(AL[A].n)} · phase ${ph}</summary>${briefHtml(A,ph,hid.value,opp)}</details>`:'')
         +(!opts.length?`<p class="muted" style="font-size:14px;margin:4px 0">${A?'Pas d’intention dans le catalogue pour cette phase.':'Choisissez d’abord le commandant.'}</p>`:
         opts.map(x=>{const on=sel.value===x.value,sm=intSummary(x.value),imp=forced===x.value;
-          return `<div class="icard${on?' on':''}${forced&&!imp&&!on?' dim':''}" style="--c:${c}"><button type="button" class="icsel" data-v="${esc(x.value)}"><span class="ick">${on?'✓':''}</span><b>${esc(x.value)}</b>${imp?'<small class="imp">Imposée par les dispositions</small>':''}${sm.act?`<small class="ia">⚡ ${esc(sm.act)}</small>`:''}${sm.acc?`<small>🎯 Accomplie : ${esc(sm.acc)}</small>`:''}</button>
+          const tag=auto0?'div':'button';return `<div class="icard${on?' on':''}${(forced||auto0)&&!imp&&!on?' dim':''}${auto0?' ro':''}" style="--c:${c}"><${tag} ${auto0?'':'type="button" '}class="icsel" ${auto0?'':`data-v="${esc(x.value)}"`}><span class="ick">${on?'✓':''}</span><b>${esc(x.value)}</b>${imp?'<small class="imp">Déterminée par les dispositions</small>':''}${sm.act?`<small class="ia">⚡ ${esc(sm.act)}</small>`:''}${sm.acc?`<small>🎯 Accomplie : ${esc(sm.acc)}</small>`:''}</${tag}>
           ${intRules(x.value)?`<details class="icmis"><summary>Voir les missions</summary>${intRules(x.value)}</details>`:''}</div>`}).join('')
-        +`<button type="button" class="iother${sel.value==='__autre'?' on':''}" data-v="__autre">Autre intention…</button>`);
+        +(auto0?'':`<button type="button" class="iother${sel.value==='__autre'?' on':''}" data-v="__autre">Autre intention…</button>`));
       box.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{hid.value=b.dataset.d;hid.dataset.touched=1;delete sel.dataset.manual;redraw.forEach(f=>f())});
       box.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{sel.value=b.dataset.v;if(forced&&b.dataset.v!==forced)sel.dataset.manual=1;else delete sel.dataset.manual;sel.dispatchEvent(new Event('change'));draw()})};
     redraw.push(draw);
