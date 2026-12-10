@@ -254,7 +254,7 @@ const INT={
  3:{lib:['Abattre leurs idoles','Reconquérir ce monde','Terrasser le tyran'],opp:['Montrer l’exemple','Cendres et décombres','Un vrai défi'],pil:['Effacer toute trace','Prendre des trophées','Extraction']}};
 const FAC={'Imperium':['Adepta Sororitas','Adeptus Custodes','Adeptus Mechanicus','Agents de l’Imperium','Astra Militarum','Black Templars','Blood Angels','Chevaliers Impériaux','Dark Angels','Deathwatch','Grey Knights','Space Marines','Space Wolves'],'Chaos':['Chevaliers du Chaos','Death Guard','Démons du Chaos','Emperor’s Children','Space Marines du Chaos','Thousand Sons','World Eaters'],'Xenos':['Aeldari','Cultes Genestealers','Drukhari','Ligues de Votann','Nécrons','Orks','T’au Empire','Tyranides']};
 const facOpts=sel=>{const all=Object.values(FAC).flat();return '<option value="">— à préciser —</option>'+(sel&&!all.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+Object.entries(FAC).map(([g,l])=>`<optgroup label="${g}">${l.map(f=>`<option ${f===sel?'selected':''}>${esc(f)}</option>`).join('')}</optgroup>`).join('')};
-const APP_VER='1.29',APP_DATE='10/12/2026';
+const APP_VER='1.30',APP_DATE='10/12/2026';
 for(const [i,t] of [['ver','v'+APP_VER],['ver2','Version '+APP_VER+' du '+APP_DATE]]){const e=document.getElementById(i);if(e)e.textContent=t}
 const S={cfg:null,j:[],b:[],m:[],p:[]};
 let db=null;
@@ -379,7 +379,7 @@ function drawMap(){
   g+=`<path d="M${pts[0][0]} ${pts[0][1]} C${W*.3} ${H*.48} ${W*.38} ${H*.78} ${pts[1][0]} ${pts[1][1]} S${W*.72} ${H*.5} ${pts[2][0]} ${pts[2][1]}" fill="none" stroke="var(--lava)" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round" opacity=".9"/>`;
   const ROM=['I','II','III'];
   const icon=(i,x,y)=>i===0?`<path d="M${x-7} ${y+5} L${x-2} ${y-5} L${x+2} ${y-5} L${x+7} ${y+5}Z" fill="currentColor"/><path d="M${x-1} ${y-6} l1 -4 l1 4" stroke="#ffb347" stroke-width="1.5" fill="none"/>`
-    :i===1?`<path d="M${x-7} ${y+5} V${y-3} h3 v-3 h2 v3 h4 v-3 h2 v3 h3 V${y+5}Z" fill="currentColor"/>`
+    :i===1?`<g transform="translate(${x} ${y}) rotate(-40) scale(1.1) translate(0 -2)"><path d="M0 -11 L1.6 -8 L1.6 4 L-1.6 4 L-1.6 -8Z" fill="currentColor"/><rect x="-5" y="4" width="10" height="2" rx="1" fill="currentColor"/><rect x="-1" y="6" width="2" height="4" fill="currentColor"/><circle cx="0" cy="11" r="1.6" fill="currentColor"/></g><g transform="translate(${x} ${y}) rotate(40) scale(1.1) translate(0 -2)"><path d="M0 -11 L1.6 -8 L1.6 4 L-1.6 4 L-1.6 -8Z" fill="currentColor"/><rect x="-5" y="4" width="10" height="2" rx="1" fill="currentColor"/><rect x="-1" y="6" width="2" height="4" fill="currentColor"/><circle cx="0" cy="11" r="1.6" fill="currentColor"/></g>`
     :`<path d="M${x} ${y-7} c-5 0 -7 3 -7 6 c0 2 1 3 2 4 v2 h10 v-2 c1 -1 2 -2 2 -4 c0 -3 -2 -6 -7 -6Z" fill="currentColor"/><circle cx="${x-2.5}" cy="${y-1}" r="1.6" fill="#2a201c"/><circle cx="${x+2.5}" cy="${y-1}" r="1.6" fill="#2a201c"/>`;
   pts.forEach(([x,y],i)=>{
     const p=ph[i]||{};const c=p.controle&&AL[p.controle]?AL[p.controle].c:null;const on=p.n===active();const done=p.statut==='terminée';
