@@ -212,7 +212,7 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
   <p class="muted" style="margin-top:0">Règles Dominatus : le lieu revient à l’alliance qui a le plus d’honneurs de la phase, l’ascendant à celle qui a le plus de cartes Intention accomplie. Chacun rapporte 1 point narratif (le lieu en vaut 2 en phase 3).</p>
   <div class="phases" id="phases"></div>
   <div class="secH"><h2>Espace MJ</h2></div>
-  <div class="liveNav" style="justify-content:flex-start"><button class="btn" data-mj="export">Exporter une sauvegarde</button><button class="btn" data-mj="reset">Remettre à zéro</button><button class="btn" data-mj="code">Changer de code</button></div>
+  <div class="liveNav" style="justify-content:flex-start"><button class="btn" data-act="genRound">Générer une ronde</button><button class="btn" data-mj="export">Exporter une sauvegarde</button><button class="btn" data-mj="reset">Remettre à zéro</button><button class="btn" data-mj="code">Changer de code</button></div>
 </section>
 
 </div></main>
@@ -229,7 +229,7 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .box{border:1.5px solid var(--line);border-radius:4px;padding:10px;margin-bottom:12px}
 .box h3{font-size:20px;margin-bottom:8px}
-.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600}.chk input{width:22px;height:22px}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600}.gpl{display:grid;gap:0}.gchk{border-bottom:1px solid var(--line)}.chk input{width:22px;height:22px}
 .acts{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:8px}
 .err{color:var(--lava);font-weight:600}
 @media(max-width:560px){.two{grid-template-columns:1fr}}
@@ -379,7 +379,7 @@ function renderFront(){
     <ul class="roster">${mem.map(p=>`<li><span>${esc(p.nom)}</span><span class="muted">${esc(p.faction||'faction ?')}</span></li>`).join('')||'<li class="muted">Aucun joueur</li>'}</ul></article>`}).join('');
   const ms=S.m.filter(m=>m.phase===active()&&m.statut!=='joue');
   const liveOf=mid=>S.p.find(x=>x.match===mid&&x.statut!=='terminee');
-  $('matchs').innerHTML=ms.map(m=>{const g=liveOf(m.id);return `<div class="match"><div class="vs">${esc(pname(m.a))}<em>${g?`${tot(g,'a').pdv} – ${tot(g,'b').pdv}`:'contre'}</em>${esc(pname(m.b))}</div><div>${g?`<span class="tag" style="--c:var(--lava)">En direct · ${rLab(+g.round||1).toLowerCase()}</span><button class="linkb" data-act="openLive" data-id="${esc(g.id)}">Voir</button>`:''}<button class="linkb" data-act="playMatch" data-id="${esc(m.id)}">Saisir le résultat</button><button class="linkb" data-act="delMatch" data-id="${esc(m.id)}">Retirer</button></div></div>`}).join('')||'<p class="muted">Aucun match en attente pour cette phase.</p>';
+  $('matchs').innerHTML=ms.map(m=>{const g=liveOf(m.id);return `<div class="match"><div class="vs">${esc(pname(m.a))}<em>${g?`${tot(g,'a').pdv} – ${tot(g,'b').pdv}`:'contre'}</em>${esc(pname(m.b))}</div><div>${g?`<span class="tag" style="--c:var(--lava)">En direct · ${rLab(+g.round||1).toLowerCase()}</span><button class="linkb" data-act="openLive" data-id="${esc(g.id)}">Voir</button>`:''}<button class="linkb" data-act="playMatch" data-id="${esc(m.id)}">Saisir le résultat</button><button class="linkb" data-act="delMatch" data-id="${esc(m.id)}">Retirer</button></div></div>`}).join('')||`<p class="muted">Aucun match en attente pour cette phase.</p><button class="btn main" data-act="genRound">Générer la prochaine ronde</button>`;
   const lv=S.p.filter(x=>x.statut!=='terminee'&&!(x.match&&S.m.some(m=>m.id===x.match&&m.statut!=='joue')));$('liveF').innerHTML=lv.length?`<div class="secH"><h2>Parties en cours</h2></div>`+lv.map(x=>`<div class="match"><div class="vs">${esc(pname(x.a?.j))}<em>${tot(x,'a').pdv} – ${tot(x,'b').pdv}</em>${esc(pname(x.b?.j))}</div><div><span class="muted">${rLab(+x.round||1)}</span><button class="linkb" data-act="openLive" data-id="${esc(x.id)}">Reprendre</button></div></div>`).join(''):'';
   $('last').innerHTML=sorted().slice(0,3).map(rep).join('')||'<p class="muted">Aucune bataille encore. La première saisie apparaîtra ici.</p>';
 }
@@ -751,6 +751,58 @@ function playerForm(p){const isNew=!p;p=p||{};
   armDelete(()=>db.collection('joueurs').doc(p.id).delete());
 }
 
+
+/* ---------- matchmaking automatique ---------- */
+const QDEF={1:2,2:2,3:1};
+const quotaOf=n=>+(phases().find(x=>x.n===n)?.quota)||QDEF[n]||2;
+function mmStats(n){const g={},fp={},fc={},apc={};const add=(o,a,b)=>{o[a]=o[a]||{};o[a][b]=(o[a][b]||0)+1};
+  const games=[...S.b.map(b=>({ph:+b.phase,a:b.a?.j,b:b.b?.j})),...S.m.filter(m=>m.statut!=='joue').map(m=>({ph:+m.phase,a:m.a,b:m.b}))];
+  for(const x of games){if(!x.a||!x.b)continue;add(fc,x.a,x.b);add(fc,x.b,x.a);if(x.ph!==n)continue;g[x.a]=(g[x.a]||0)+1;g[x.b]=(g[x.b]||0)+1;add(fp,x.a,x.b);add(fp,x.b,x.a);
+    const k=[pal(x.a),pal(x.b)].sort().join('-');apc[k]=(apc[k]||0)+1}
+  const pend=new Set(S.m.filter(m=>m.statut!=='joue'&&+m.phase===n).flatMap(m=>[m.a,m.b]));return{g,fp,fc,apc,pend}}
+function mmPair(n,present,Q){const st=mmStats(n);
+  const pool=S.j.filter(p=>present.has(p.id)&&AL[p.alliance]&&(st.g[p.id]||0)<Q&&!st.pend.has(p.id));
+  const cost=(a,b,apc)=>(st.fp[a.id]?.[b.id]||0)*100+(st.fc[a.id]?.[b.id]||0)*10+(apc[[a.alliance,b.alliance].sort().join('-')]||0)*4+Math.abs((st.g[a.id]||0)-(st.g[b.id]||0))*3;
+  let best=null;
+  for(let t=0;t<400;t++){const apc={...st.apc};const left=pool.map(p=>({p,r:Math.random()})).sort((x,y)=>(st.g[x.p.id]||0)-(st.g[y.p.id]||0)||x.r-y.r).map(x=>x.p);
+    const pairs=[];let sc=0;
+    while(left.length){const a=left.shift();const opts=left.filter(b=>b.alliance!==a.alliance);if(!opts.length)continue;
+      const b=opts.map(b=>({b,c:cost(a,b,apc)+Math.random()*2})).sort((x,y)=>x.c-y.c)[0].b;left.splice(left.indexOf(b),1);
+      sc+=cost(a,b,apc);const k=[a.alliance,b.alliance].sort().join('-');apc[k]=(apc[k]||0)+1;pairs.push([a.id,b.id])}
+    const used=new Set(pairs.flat());const rest=pool.filter(p=>!used.has(p.id));
+    sc+=rest.reduce((t,p)=>t+1000+(Q-(st.g[p.id]||0))*50,0);
+    if(!best||sc<best.sc)best={sc,pairs,rest:rest.map(p=>p.id)}}
+  return {...(best||{pairs:[],rest:[]}),st,Q,done:S.j.filter(p=>AL[p.alliance]&&(st.g[p.id]||0)>=Q).map(p=>p.id),busy:[...st.pend]}}
+function genForm(){let n=active(),q=quotaOf(active()),present=new Set(S.j.filter(p=>AL[p.alliance]).map(p=>p.id)),res=null;
+  const pendN=()=>S.m.filter(m=>m.statut!=='joue'&&+m.phase===n).length;
+  open(`<h2>Générer la prochaine ronde</h2>
+  <p class="muted" style="margin-top:0;font-size:14px">Appariement selon Dominatus : uniquement entre alliances opposées, priorité à ceux qui ont le moins joué, en évitant les revanches et en répartissant les combats entre les trois paires d’alliances.</p>
+  <div class="two"><div class="f"><label for="gp">Phase</label><select id="gp" name="phase">${phOpts(n)}</select></div>
+  <div class="f"><label for="gq">Batailles par joueur dans la phase</label><input id="gq" name="quota" type="number" min="1" max="9" value="${quotaOf(n)}"></div></div>
+  <div id="gwarn"></div>
+  <div class="f"><label>Joueurs présents</label><div id="gpl" class="gpl"></div></div>
+  <div class="secH" style="margin:10px 0 6px"><h3 style="margin:0">Affrontements proposés</h3><button type="button" class="btn" id="gre">Relancer</button></div>
+  <div id="gres"></div>${foot(false)}`,
+  async fd=>{if(!res?.pairs.length)return 'Aucun affrontement à créer.';
+    q=Math.max(1,+fd.get('quota')||1);if(q!==quotaOf(n)){const ph=phases().map(x=>x.n===n?{...x,quota:q}:x);await db.doc('campagne/config').update({phases:ph})}
+    for(const [a,b] of res.pairs)await db.collection('matchs').doc().set({phase:n,a,b,statut:'prevu',t:Date.now(),auto:1});
+    toast(res.pairs.length+' affrontement'+(res.pairs.length>1?'s':'')+' ajouté'+(res.pairs.length>1?'s':'')+' aux matchs prévus.')});
+  dlg.querySelector('.acts .main').textContent='Valider la ronde';
+  const nm=id=>esc(pname(id)),tagA=id=>{const A=AL[pal(id)];return A?`<span class="tag" style="--c:${A.c}">${A.n}</span>`:''};
+  const draw=()=>{const st=mmStats(n),Q=q;
+    $('gwarn').innerHTML=pendN()?`<p class="dhint">Il reste ${pendN()} match${pendN()>1?'s':''} prévu${pendN()>1?'s':''} non joué${pendN()>1?'s':''} dans cette phase : leurs joueurs ne sont pas réappariés.</p>`:'';
+    $('gpl').innerHTML=S.j.filter(p=>AL[p.alliance]).map(p=>`<label class="chk gchk"><input type="checkbox" data-gp="${esc(p.id)}" ${present.has(p.id)?'checked':''}> ${esc(p.nom)} ${tagA(p.id)}<span class="muted" style="margin-left:auto;font-weight:400">${st.g[p.id]||0}/${Q}</span></label>`).join('');
+    $('gpl').querySelectorAll('[data-gp]').forEach(c=>c.onchange=()=>{c.checked?present.add(c.dataset.gp):present.delete(c.dataset.gp);run()});
+    const r=res;const fp=(a,b)=>r.st.fp[a]?.[b]?' · revanche dans la phase':r.st.fc[a]?.[b]?' · déjà affrontés':'';
+    $('gres').innerHTML=(r.pairs.length?r.pairs.map(([a,b],i)=>`<div class="match"><div class="vs">${nm(a)}<em>contre</em>${nm(b)}</div><div>${tagA(a)} ${tagA(b)}<span class="muted" style="font-size:13px">${fp(a,b)}</span><button type="button" class="linkb" data-gx="${i}">Retirer</button></div></div>`).join(''):'<p class="muted">Aucun affrontement possible avec ces joueurs.</p>')
+      +(r.rest.length?`<p class="muted" style="font-size:14px">Au repos (pas d’adversaire d’une autre alliance disponible) : ${r.rest.map(nm).join(', ')}</p>`:'')
+      +(r.done.filter(id=>present.has(id)).length?`<p class="muted" style="font-size:14px">Quota atteint : ${r.done.filter(id=>present.has(id)).map(nm).join(', ')}</p>`:'')
+      +(r.busy.length?`<p class="muted" style="font-size:14px">Déjà un match prévu : ${r.busy.map(nm).join(', ')}</p>`:'');
+    $('gres').querySelectorAll('[data-gx]').forEach(b=>b.onclick=()=>{const [x,y]=res.pairs.splice(+b.dataset.gx,1)[0];res.rest.push(x,y);draw()})};
+  const run=()=>{res=mmPair(n,present,q);draw()};
+  $('gp').onchange=()=>{n=+$('gp').value;q=quotaOf(n);$('gq').value=q;run()};
+  $('gq').oninput=()=>{q=Math.max(1,+$('gq').value||1);run()};
+  $('gre').onclick=run;run()}
 function matchForm(){open(`<h2>Proposer un match</h2><div class="f"><label for="mp">Phase</label><select id="mp" name="phase">${phOpts(active())}</select></div>
   <div class="two"><div class="f"><label for="ma">Joueur A</label><select id="ma" name="a">${pOpts()}</select></div><div class="f"><label for="mb">Joueur B</label><select id="mb" name="b">${pOpts()}</select></div></div>${foot(false)}`,
   async fd=>{const a=fd.get('a'),b=fd.get('b');if(!a||!b||a===b)return 'Choisissez deux joueurs différents.';await db.collection('matchs').doc().set({phase:+fd.get('phase'),a,b,statut:'prevu',t:Date.now()})})}
@@ -834,6 +886,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
   else if(a==='playMatch')battleForm(null,S.m.find(x=>x.id===id));
   else if(a==='delMatch'){if(t.dataset.arm)db.collection('matchs').doc(id).delete();else{t.dataset.arm=1;t.textContent='Confirmer ?'}}
   else if(a==='newMatch')matchForm();
+  else if(a==='genRound')genForm();
   else if(a==='newPlayer')playerForm();
   else if(a==='editPlayer')playerForm(S.j.find(x=>x.id===id));
   else if(a==='relics')relicForm(S.j.find(x=>x.id===id),+t.dataset.n);
