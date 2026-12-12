@@ -260,7 +260,7 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .rwb{border:1px solid var(--line);border-radius:3px}.rwb span{display:inline-block;padding:1px 8px;background:var(--ld14);color:var(--ld15);font:700 13px "Barlow Condensed";text-transform:uppercase}.rwb p{margin:4px 8px 6px}.rwn{font-size:13px;font-style:italic;margin-bottom:10px!important}
 .kwb{color:var(--lava);font-weight:700}.kwu{font:700 1.05em/1 "Barlow Condensed",sans-serif;letter-spacing:.02em}
 .cbr{border:1.5px solid var(--line);border-left:5px solid var(--c);border-radius:6px;padding:8px 12px;margin-bottom:8px}.cbr summary{cursor:pointer;font:700 18px "Barlow Condensed";min-height:32px}
-.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600}.gpl{display:grid;gap:0}.gprog{display:grid;gap:4px;margin:10px 0 4px}.gprog span{border-left:4px solid var(--c);padding:2px 8px;font-size:14px}.gchk{border-bottom:1px solid var(--line)}.chk input{width:22px;height:22px}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600}.lroll{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0}.gpl{display:grid;gap:0}.gprog{display:grid;gap:4px;margin:10px 0 4px}.gprog span{border-left:4px solid var(--c);padding:2px 8px;font-size:14px}.gchk{border-bottom:1px solid var(--line)}.chk input{width:22px;height:22px}
 .acts{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:8px}
 .err{color:var(--lava);font-weight:600}
 @media(max-width:560px){.two{grid-template-columns:1fr}}
@@ -278,7 +278,7 @@ const INT={
  3:{lib:['Abattre leurs idoles','Reconquérir ce monde','Terrasser le tyran'],opp:['Montrer l’exemple','Cendres et décombres','Un vrai défi'],pil:['Effacer toute trace','Prendre des trophées','Extraction']}};
 const FAC={'Imperium':['Adepta Sororitas','Adeptus Custodes','Adeptus Mechanicus','Agents de l’Imperium','Astra Militarum','Black Templars','Blood Angels','Chevaliers Impériaux','Dark Angels','Deathwatch','Grey Knights','Space Marines','Space Wolves'],'Chaos':['Chevaliers du Chaos','Death Guard','Démons du Chaos','Emperor’s Children','Space Marines du Chaos','Thousand Sons','World Eaters'],'Xenos':['Aeldari','Cultes Genestealers','Drukhari','Ligues de Votann','Nécrons','Orks','T’au Empire','Tyranides']};
 const facOpts=sel=>{const all=Object.values(FAC).flat();return '<option value="">— à préciser —</option>'+(sel&&!all.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+Object.entries(FAC).map(([g,l])=>`<optgroup label="${g}">${l.map(f=>`<option ${f===sel?'selected':''}>${esc(f)}</option>`).join('')}</optgroup>`).join('')};
-const APP_VER='1.56',APP_DATE='10/12/2026';
+const APP_VER='1.57',APP_DATE='10/12/2026';
 for(const [i,t] of [['ver','v'+APP_VER],['ver2','Version '+APP_VER+' du '+APP_DATE]]){const e=document.getElementById(i);if(e)e.textContent=t}
 const S={cfg:null,j:[],b:[],m:[],p:[]};
 let db=null;
@@ -529,6 +529,7 @@ function renderPhases(){
   ${p.rouverte&&!fini?`<div class="err">Phase rouverte : le résultat affiché est celui de la clôture précédente, il sera remplacé à la nouvelle clôture.</div>`:''}
   ${fini||p.controle?`<div>Lieu contrôlé par <b>${p.controle?esc(AL[p.controle].n):'personne'}</b> · Ascendant : <b>${(p.asc||[]).length?p.asc.map(k=>AL[k].n).join(', '):'personne'}</b><br>Points narratifs : ${AK.map(k=>`${AL[k].n} ${+p.pn?.[k]||0}`).join(' · ')}</div>`:''}
   ${p.recap?`<p class="recit">${esc(p.recap)}</p>`:''}
+  ${!p.lieu&&!fini?`<div class="lroll"><button class="btn" data-act="rollLieu" data-n="${p.n}">🎲 Tirer le lieu disputé au sort</button>${cerbera(p.n)?`<span class="muted">Base Cerbera : les ${esc(AL[cerbera(p.n)].n)} choisissent le lieu (via Modifier).</span>`:''}</div>`:''}
   <div class="meta"><span>${on&&!fini?`<button class="btn main" data-act="closePhase" data-n="${p.n}">Terminer la phase</button>`:''}${fini?`<button class="btn" data-act="reopenPhase" data-n="${p.n}">Rouvrir la phase</button>`:''}</span><button class="linkb" data-act="editPhase" data-n="${p.n}">Modifier (MJ)</button></div></article>`}).join('')||'<p class="muted">Configuration de campagne absente.</p>';
 }
 
@@ -967,9 +968,13 @@ function lieuHtml(l){if(!l)return '';const k=Object.keys(LIEUX).find(x=>LIEUX[x]
   return `<div class="lcard"><div class="lhd"><div><b>${esc(LIEUNOM[k]||'')}</b><small>Lieu ${esc(l.d)} · phase ${l.ph}</small></div><span class="lrom">${ROM[l.ph]}</span></div>
   <div class="itab"><span>Bonus de lieu</span></div><div class="lr"><h4>${esc(l.nom)}</h4><p>${fmt(l.effet)}</p></div>
   <div class="itab"><span>Règles de zone de guerre</span></div>${(Array.isArray(l.zone)?l.zone:[['',l.zone]]).map(([t,x])=>`<div class="lr">${t?`<h4>${esc(t)}</h4>`:''}<p>${fmt(x)}</p></div>`).join('')}</div>`}
+const rollLieu=n=>{const d=1+Math.floor(Math.random()*6);const k=Object.keys(LIEUX).find(k=>{const l=LIEUX[k];if(l.ph!==n)return false;const [a,b]=l.d.split('-').map(Number);return d>=a&&d<=b});return{d,k,nom:k?LIEUNOM[k]:''}};
+const cerbera=n=>{const pr=phases().find(x=>x.n===n-1);return pr&&pr.controle&&norm(pr.lieu)==='base cerbera'?pr.controle:''};
 function phaseForm(n){const p=phases().find(x=>x.n===n);if(!p)return;
   open(`<h2>Phase ${p.n} (MJ)</h2>
   <div class="two"><div class="f"><label for="xn">Nom de la phase</label><input id="xn" name="nom" value="${esc(p.nom)}"></div><div class="f"><label for="xl">Lieu disputé</label><select id="xl" name="lieu"><option value="">— à révéler —</option>${Object.entries(LIEUX).filter(([,l])=>l.ph===p.n).map(([k,l])=>`<option ${norm(p.lieu)===k?'selected':''}>${esc(LIEUNOM[k])}</option>`).join('')}${p.lieu&&!lieuBonus(p)?`<option selected>${esc(p.lieu)}</option>`:''}</select></div></div>
+  <div class="lroll"><button type="button" class="btn" id="xroll">🎲 Tirer le lieu au sort (1D6)</button><span id="xrr" class="muted"></span></div>
+  ${cerbera(p.n)?`<p class="dhint">Les ${esc(AL[cerbera(p.n)].n)} contrôlent la Base Cerbera : ce sont eux qui choisissent le lieu de cette phase, sans tirage.</p>`:''}
   <div id="xlb" style="font-size:14px;margin:-4px 0 10px"></div>
   <div class="f"><label for="xt">Texte de lancement</label><textarea id="xt" name="texte">${esc(p.texte||'')}</textarea></div>
   <div class="two"><div class="f"><label for="xc">Lieu contrôlé par</label><select id="xc" name="controle"><option value="">Non attribué</option>${AK.map(k=>`<option value="${k}" ${p.controle===k?'selected':''}>${AL[k].n}</option>`).join('')}</select></div>
@@ -977,7 +982,7 @@ function phaseForm(n){const p=phases().find(x=>x.n===n);if(!p)return;
   <div class="box"><h3>Points narratifs gagnés</h3><div class="two">${AK.map(k=>`<div class="f"><label for="x${k}">${AL[k].n}</label><input id="x${k}" type="number" inputmode="numeric" name="pn_${k}" value="${+p.pn?.[k]||0}"></div>`).join('')}</div></div>
   <div class="f"><label for="xr">Récap scénaristique de fin de phase</label><textarea id="xr" name="recap">${esc(p.recap||'')}</textarea></div>${foot(false)}`,
   async fd=>{const ph=phases().map(x=>x.n!==n?x:{...x,nom:fd.get('nom'),lieu:fd.get('lieu'),texte:fd.get('texte'),controle:fd.get('controle'),recap:fd.get('recap'),pn:Object.fromEntries(AK.map(k=>[k,+fd.get('pn_'+k)||0]))});
-    const upd={phases:ph};if(fd.get('act')){upd.phaseActive=n;ph.forEach((x,i)=>{if(x.n===n)ph[i]={...x,statut:'en cours'}})}await db.doc('campagne/config').update(upd)});const upL=()=>{$('xlb').innerHTML=lieuHtml(LIEUX[norm($('xl').value)])};$('xl').onchange=upL;upL();}
+    const upd={phases:ph};if(fd.get('act')){upd.phaseActive=n;ph.forEach((x,i)=>{if(x.n===n)ph[i]={...x,statut:'en cours'}})}await db.doc('campagne/config').update(upd)});const upL=()=>{$('xlb').innerHTML=lieuHtml(LIEUX[norm($('xl').value)])};$('xl').onchange=upL;upL();$('xroll').onclick=()=>{const r=rollLieu(p.n);if(!r.k)return;$('xl').value=r.nom;$('xrr').innerHTML=`Résultat : <b>${r.d}</b> → <b>${esc(r.nom)}</b>`;upL()};}
 
 function relicForm(p,n){const st={...(p.relTir?.[n]||{})};st.dr=[...(st.dr||[])];st.max=st.max||relicDraws(p,n);let sel=st.keep||st.dr[0]||'';let busy=false;
   const ref=db.collection('joueurs').doc(p.id);
@@ -1054,6 +1059,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
   else if(a==='editPlayer')playerForm(S.j.find(x=>x.id===id));
   else if(a==='relics')relicForm(S.j.find(x=>x.id===id),+t.dataset.n);
   else if(a==='editPhase')phaseForm(+t.dataset.n);
+  else if(a==='rollLieu'){const n=+t.dataset.n;const r=rollLieu(n);if(!r.k)return;const ph=phases().map(x=>x.n===n?{...x,lieu:r.nom}:x);S.cfg={...S.cfg,phases:ph};renderPhases();renderHead?.();db.doc('campagne/config').update({phases:ph});toast(`🎲 ${r.d} → ${r.nom} : c’est le lieu disputé de la phase ${n}.`)}
   else if(a==='closePhase')closeForm(+t.dataset.n);
   else if(a==='reopenPhase')reopenForm(+t.dataset.n);
 });
