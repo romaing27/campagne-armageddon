@@ -142,6 +142,7 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .side .pdv{float:right;font:700 24px "Barlow Condensed"}
 .side small{display:block;color:var(--mute);font-size:14px}
 .ok{color:var(--opp);font-weight:600}.ko{color:var(--mute)}
+.recit.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;line-clamp:5;overflow:hidden}.rmbtn{margin-top:4px;padding:4px 0;font-size:14px}
 .recit{white-space:pre-wrap;margin:8px 0 0;font-style:italic;font-size:14px;line-height:1.45;color:var(--mute)}
 .meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:8px}
 .linkb{background:none;border:0;color:var(--lava);font-weight:600;cursor:pointer;min-height:36px;padding:0 6px}
@@ -274,7 +275,7 @@ const INT={
  3:{lib:['Abattre leurs idoles','Reconquérir ce monde','Terrasser le tyran'],opp:['Montrer l’exemple','Cendres et décombres','Un vrai défi'],pil:['Effacer toute trace','Prendre des trophées','Extraction']}};
 const FAC={'Imperium':['Adepta Sororitas','Adeptus Custodes','Adeptus Mechanicus','Agents de l’Imperium','Astra Militarum','Black Templars','Blood Angels','Chevaliers Impériaux','Dark Angels','Deathwatch','Grey Knights','Space Marines','Space Wolves'],'Chaos':['Chevaliers du Chaos','Death Guard','Démons du Chaos','Emperor’s Children','Space Marines du Chaos','Thousand Sons','World Eaters'],'Xenos':['Aeldari','Cultes Genestealers','Drukhari','Ligues de Votann','Nécrons','Orks','T’au Empire','Tyranides']};
 const facOpts=sel=>{const all=Object.values(FAC).flat();return '<option value="">— à préciser —</option>'+(sel&&!all.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+Object.entries(FAC).map(([g,l])=>`<optgroup label="${g}">${l.map(f=>`<option ${f===sel?'selected':''}>${esc(f)}</option>`).join('')}</optgroup>`).join('')};
-const APP_VER='1.53',APP_DATE='10/12/2026';
+const APP_VER='1.54',APP_DATE='10/12/2026';
 for(const [i,t] of [['ver','v'+APP_VER],['ver2','Version '+APP_VER+' du '+APP_DATE]]){const e=document.getElementById(i);if(e)e.textContent=t}
 const S={cfg:null,j:[],b:[],m:[],p:[]};
 let db=null;
@@ -462,7 +463,7 @@ function rep(b){
     <small>${esc(d.int||'Intention ?')} · <span class="${iaOf(d)?'ok':'ko'}">${iaOf(d)?'accomplie'+(iaOf(d)>1?' ('+iaOf(d)+' cartes)':''):'non accomplie'}</span></small>${sideRw(b,s)?`<small>🎖 ${esc(sideRw(b,s))}</small>`:''}</div>`};
   const res=b.v==='nul'?'Égalité':(b[b.v]?'Victoire de '+pname(b[b.v].j):'');
   return `<article class="rep"><h3>${esc(b.titre||res)}</h3><div class="sides">${side('a')}${side('b')}</div>
-  ${b.recit?`<p class="recit">${esc(b.recit)}</p>`:''}
+  ${b.recit?moreTxt(b.recit):''}
   <div class="meta"><span>Phase ${esc(b.phase)} · ${esc(fdate(b.date))}${b.titre?' · '+esc(res):''}</span><span><button class="linkb" data-act="editBattle" data-id="${esc(b.id)}">Modifier</button></span></div></article>`;
 }
 
@@ -487,7 +488,7 @@ function renderPlayers(){
     ${phases().filter(x=>x.n<3&&relicDraws(p,x.n)>0&&!p.relTir?.[x.n]?.keep).map(x=>`<button class="btn main" style="margin-top:10px" data-act="relics" data-id="${esc(p.id)}" data-n="${x.n}">🎲 Reliques de la phase ${x.n} (${p.relTir?.[x.n]?.max||relicDraws(p,x.n)} tirage${(p.relTir?.[x.n]?.max||relicDraws(p,x.n))>1?'s':''})</button>`).join('')}
     ${S.b.filter(b=>b.v&&['a','b'].some(k=>b[k]?.j===p.id&&!sideRw(b,k))).map(b=>{const k=b.a?.j===p.id?'a':'b',o=k==='a'?'b':'a';const part=(b[k]?.tirages||[]).length;
       return `<button class="btn main" style="margin-top:10px" data-act="rwDraw" data-id="${esc(b.id)}">🎲 ${part?'Choisir':'Tirer'} ${b.v===k?'l’honneur':'le talent'} · contre ${esc(pname(b[o]?.j))} (phase ${b.phase})</button>`}).join('')}
-    ${p.notes?`<p class="recit">${esc(p.notes)}</p>`:''}
+    ${p.notes?moreTxt(p.notes):''}
     <div class="meta"><span></span><button class="linkb" data-act="editPlayer" data-id="${esc(p.id)}">Modifier</button></div></article>`}).join('')||'<p class="muted">Aucun joueur.</p>';
   renderCatalogue();
 }
@@ -554,11 +555,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-goint]');i
   const d=c.querySelector('details');if(d)d.open=true;const n=document.querySelector('nav.tabs');scrollTo({top:c.getBoundingClientRect().top+scrollY-(n?.offsetHeight||0)-10,behavior:'smooth'});
   c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash')});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-ct],[data-cp]');if(!t)return;if(t.dataset.ct){cTab=t.dataset.ct}else cPh=+t.dataset.cp;renderCards()});
-function render(){renderCards();renderHead();renderFront();renderLive();renderChron();renderPlayers();renderPhases()}
+const moreTxt=t=>`<div class="rmore"><p class="recit clamp">${esc(t)}</p><button type="button" class="linkb rmbtn" data-rmore hidden>Voir plus ▾</button></div>`;
+function fixMore(){requestAnimationFrame(()=>document.querySelectorAll('.rmore').forEach(w=>{const p=w.querySelector('.recit'),b=w.querySelector('.rmbtn');if(!p||!b||w.dataset.open)return;b.hidden=p.scrollHeight<=p.clientHeight+2}))}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rmore]');if(!b)return;const w=b.closest('.rmore');const o=!w.dataset.open;if(o)w.dataset.open=1;else delete w.dataset.open;w.querySelector('.recit').classList.toggle('clamp',!o);b.textContent=o?'Voir moins ▴':'Voir plus ▾'});
+addEventListener('resize',fixMore);
+function render(){renderCards();renderHead();renderFront();renderLive();renderChron();renderPlayers();renderPhases();fixMore()}
 
 function route(force){const v=typeof force==='string'?force:(location.hash||'#front').slice(1);const ok=['front','partie','batailles','joueurs','phases','cartes'].includes(v)?v:'front';
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+ok));
-  document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+ok));document.querySelector('nav.tabs a.on')?.scrollIntoView({block:'nearest',inline:'nearest'});}
+  document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+ok));document.querySelector('nav.tabs a.on')?.scrollIntoView({block:'nearest',inline:'nearest'});fixMore();}
 addEventListener('hashchange',()=>route());addEventListener('popstate',()=>route());route();
 function go(v){try{if(location.hash!=='#'+v)history.pushState(null,'',location.pathname+location.search+'#'+v)}catch(e){}route(v);const n=document.querySelector('nav.tabs'),m=document.querySelector('main');const t=m&&n?Math.max(0,m.getBoundingClientRect().top+scrollY-n.offsetHeight):0;if(scrollY>t)scrollTo({top:t,behavior:'instant'})}
 document.querySelectorAll('nav.tabs a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();go(a.getAttribute('href').slice(1))}));
