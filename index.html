@@ -87,7 +87,8 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .stats b{display:block;font:700 30px "Barlow Condensed"}
 .stats span{font-size:13px;color:var(--mute)}
 .bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--c)}
-.roster{margin:12px 0 0;padding:0;list-style:none;font-size:15px}.roster li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--line)}
+.rost{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}.rost>summary{cursor:pointer;font-size:15px;line-height:1.4;padding:2px 0}.rost>summary span{color:var(--mute)}.rl1{display:flex;justify-content:space-between;gap:8px}.rl2{font-size:13px;color:var(--mute);margin-top:2px}
+.roster{margin:6px 0 0;padding:0;list-style:none;font-size:15px}.roster li{padding:6px 0;border-top:1px solid var(--line)}
 .secH{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:30px 0 12px;flex-wrap:wrap}
 .secH h2{font-size:30px}
 .match{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--card);border:1.5px solid var(--line);border-radius:4px;padding:10px 14px;margin-bottom:8px}
@@ -282,7 +283,7 @@ const INT={
  3:{lib:['Abattre leurs idoles','Reconquérir ce monde','Terrasser le tyran'],opp:['Montrer l’exemple','Cendres et décombres','Un vrai défi'],pil:['Effacer toute trace','Prendre des trophées','Extraction']}};
 const FAC={'Imperium':['Adepta Sororitas','Adeptus Custodes','Adeptus Mechanicus','Agents de l’Imperium','Astra Militarum','Black Templars','Blood Angels','Chevaliers Impériaux','Dark Angels','Deathwatch','Grey Knights','Space Marines','Space Wolves'],'Chaos':['Chevaliers du Chaos','Death Guard','Démons du Chaos','Emperor’s Children','Space Marines du Chaos','Thousand Sons','World Eaters'],'Xenos':['Aeldari','Cultes Genestealers','Drukhari','Ligues de Votann','Nécrons','Orks','T’au Empire','Tyranides']};
 const facOpts=sel=>{const all=Object.values(FAC).flat();return '<option value="">— à préciser —</option>'+(sel&&!all.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+Object.entries(FAC).map(([g,l])=>`<optgroup label="${g}">${l.map(f=>`<option ${f===sel?'selected':''}>${esc(f)}</option>`).join('')}</optgroup>`).join('')};
-const APP_VER='1.60',APP_DATE='10/12/2026';
+const APP_VER='1.61',APP_DATE='10/12/2026';
 for(const [i,t] of [['ver','v'+APP_VER],['ver2','Version '+APP_VER+' du '+APP_DATE]]){const e=document.getElementById(i);if(e)e.textContent=t}
 const S={cfg:null,j:[],b:[],m:[],p:[]};
 let db=null;
@@ -450,12 +451,16 @@ function renderHead(){
 }
 
 function renderFront(){
-  const{st}=stats();
+  const{st,pl}=stats();
   $('allies').innerHTML=AK.map(k=>{const s=st[k];const mem=S.j.filter(p=>p.alliance===k);
     return `<article class="ally" style="--c:${AL[k].c}"><h2>${AL[k].n}</h2>
     <div class="stats"><div><b>${s.pb}/${obj()}</b><span>batailles (phase)</span></div><div><b>${s.pv}</b><span>honneurs</span></div><div><b>${s.pi}</b><span>intentions</span></div></div>
     <div class="bar" aria-label="Avancement de la phase"><i style="width:${Math.min(100,s.pb/obj()*100)}%"></i></div>
-    <ul class="roster">${mem.map(p=>`<li><span>${esc(p.nom)}</span><span class="muted">${esc(p.faction||'faction ?')}</span></li>`).join('')||'<li class="muted">Aucun joueur</li>'}</ul></article>`}).join('');
+    ${mem.length?`<details class="rost"><summary><b>${mem.length} joueur${mem.length>1?'s':''}</b> <span>${mem.map(p=>esc(p.nom)).join(' · ')}</span></summary>
+    <ul class="roster">${mem.map(p=>{const q=pl[p.id]||{v:0,n:0,d:0,int:0,hon:[],tal:[]};const rel=(p.reliques||'').split('\n').filter(Boolean).length;
+      return `<li><div class="rl1"><b>${esc(p.nom)}</b><span class="muted">${esc(p.faction||'faction ?')}</span></div>
+      ${p.force||p.warlord?`<div class="rl2">${esc(p.force||'')}${p.force&&p.warlord?' · ':''}${p.warlord?'SdG : '+esc(p.warlord):''}</div>`:''}
+      <div class="rl2">${q.v}V · ${q.n}N · ${q.d}D · ${q.int} int. · ${q.hon.length} honneur${q.hon.length>1?'s':''} · ${q.tal.length} talent${q.tal.length>1?'s':''} · ${rel} relique${rel>1?'s':''}</div></li>`}).join('')}</ul></details>`:'<p class="muted" style="margin:10px 0 0">Aucun joueur</p>'}</article>`}).join('');
   const ms=S.m.filter(m=>m.phase===active()&&m.statut!=='joue');
   const liveOf=mid=>S.p.find(x=>x.match===mid&&x.statut!=='terminee');
   $('matchs').innerHTML=ms.map(m=>{const g=liveOf(m.id);return `<div class="match"><div class="vs">${esc(pname(m.a))}<em>${g?`${tot(g,'a').pdv} – ${tot(g,'b').pdv}`:'contre'}</em>${esc(pname(m.b))}</div><div>${g?`<span class="tag" style="--c:var(--lava)">En direct · ${rLab(+g.round||1).toLowerCase()}</span><button class="linkb" data-act="specLive" data-id="${esc(g.id)}">Voir</button>`:''}<button class="linkb" data-act="playMatch" data-id="${esc(m.id)}">Saisir le résultat</button>${g?'':`<button class="linkb" data-act="delMatch" data-id="${esc(m.id)}">Retirer</button>`}</div></div>`}).join('')||`<p class="muted">Aucun match en attente pour cette phase.</p><button class="btn main" data-act="genRound">Générer la prochaine ronde</button>`;
