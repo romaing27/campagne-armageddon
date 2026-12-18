@@ -261,7 +261,8 @@ nav.tabs a.on{color:var(--ink);border-color:var(--lava)}
 .rwb{border:1px solid var(--line);border-radius:3px}.rwb span{display:inline-block;padding:1px 8px;background:var(--ld14);color:var(--ld15);font:700 13px "Barlow Condensed";text-transform:uppercase}.rwb p{margin:4px 8px 6px}.rwn{font-size:13px;font-style:italic;margin-bottom:10px!important}
 .kwb{color:var(--lava);font-weight:700}.kwu{font:700 1.05em/1 "Barlow Condensed",sans-serif;letter-spacing:.02em}
 .cbr{border:1.5px solid var(--line);border-left:5px solid var(--c);border-radius:6px;padding:8px 12px;margin-bottom:8px}.cbr summary{cursor:pointer;font:700 18px "Barlow Condensed";min-height:32px}
-.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600}.lroll{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0}.spt{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;text-align:center}.spt b{font:700 20px "Barlow Condensed"}.spt span{font:700 34px "Barlow Condensed";color:var(--lava)}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600}.shareb{width:100%;margin:6px 0 4px}
+.lroll{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0}.spt{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;text-align:center}.spt b{font:700 20px "Barlow Condensed"}.spt span{font:700 34px "Barlow Condensed";color:var(--lava)}
 .spg{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin:10px 0}.spside{border:1.5px solid var(--line);border-top:4px solid var(--c);border-radius:4px;padding:8px 10px}
 .sph{display:flex;justify-content:space-between;align-items:baseline}.sph b{font:700 20px "Barlow Condensed"}.spsc{font:700 24px "Barlow Condensed"}.spl{font-size:14px;margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .sptab{width:100%;border-collapse:collapse;font-size:14px;text-align:center;margin:6px 0}.sptab th,.sptab td{padding:4px;border-bottom:1px solid var(--line)}.sptab tr.on{background:color-mix(in srgb,var(--lava) 18%,transparent)}.sptab tr.fut{opacity:.5}.sptab thead th{font:700 14px "Barlow Condensed"}
@@ -283,7 +284,7 @@ const INT={
  3:{lib:['Abattre leurs idoles','Reconquérir ce monde','Terrasser le tyran'],opp:['Montrer l’exemple','Cendres et décombres','Un vrai défi'],pil:['Effacer toute trace','Prendre des trophées','Extraction']}};
 const FAC={'Imperium':['Adepta Sororitas','Adeptus Custodes','Adeptus Mechanicus','Agents de l’Imperium','Astra Militarum','Black Templars','Blood Angels','Chevaliers Impériaux','Dark Angels','Deathwatch','Grey Knights','Space Marines','Space Wolves'],'Chaos':['Chevaliers du Chaos','Death Guard','Démons du Chaos','Emperor’s Children','Space Marines du Chaos','Thousand Sons','World Eaters'],'Xenos':['Aeldari','Cultes Genestealers','Drukhari','Ligues de Votann','Nécrons','Orks','T’au Empire','Tyranides']};
 const facOpts=sel=>{const all=Object.values(FAC).flat();return '<option value="">— à préciser —</option>'+(sel&&!all.includes(sel)?`<option selected>${esc(sel)}</option>`:'')+Object.entries(FAC).map(([g,l])=>`<optgroup label="${g}">${l.map(f=>`<option ${f===sel?'selected':''}>${esc(f)}</option>`).join('')}</optgroup>`).join('')};
-const APP_VER='1.61',APP_DATE='10/12/2026';
+const APP_VER='1.62',APP_DATE='10/12/2026';
 for(const [i,t] of [['ver','v'+APP_VER],['ver2','Version '+APP_VER+' du '+APP_DATE]]){const e=document.getElementById(i);if(e)e.textContent=t}
 const S={cfg:null,j:[],b:[],m:[],p:[]};
 let db=null;
@@ -629,6 +630,7 @@ function renderLive(){
   const r=+g.round||1;
   el.innerHTML=`<div class="live">
   <div class="secH" style="margin:0"><h2>${esc(pname(g.a.j))} contre ${esc(pname(g.b.j))}</h2><button class="linkb" data-act="leaveLive">Toutes les parties</button></div>
+  <button type="button" class="btn shareb" data-act="shareLive">📣 Prévenir le groupe</button>
   <div class="rounds">${[1,2,3,4,5,6].map(n=>`<button type="button" data-act="round" data-n="${n}" class="${n===r?'on':''}">${n>5?'Fin':'<span class="rl">Round </span><span class="rs">R</span>'+n}</button>`).join('')}</div>
   ${agcHtml(g)}
   <div class="prog"><i style="width:${Math.min(r,5)*20}%"></i></div>
@@ -699,6 +701,11 @@ function endLive(){const g=S.p.find(x=>x.id===cur);if(!g)return;const ta=tot(g,'
 
 /* ---------- formulaires ---------- */
 const ov=$('ov'),dlg=$('dlg');let onSave=null;
+function shareLive(g){const al=j=>AL[pal(j)]?.n||'';const T={a:tot(g,'a').pdv,b:tot(g,'b').pdv};const r=+g.round||1;
+  const url=location.origin+location.pathname+'?c='+encodeURIComponent(groupCode()||'')+'#front';
+  const started=T.a+T.b>0||r>1;
+  const txt=`⚔️ ${started?'Bataille en cours':'Bataille lancée'} · phase ${+g.phase||active()}\n${pname(g.a?.j)} (${al(g.a?.j)}) contre ${pname(g.b?.j)} (${al(g.b?.j)})${g.a?.int&&g.b?.int?`\nIntentions : ${g.a.int} / ${g.b.int}`:''}${started?`\nScore : ${T.a} – ${T.b} (${rLab(r).toLowerCase()})`:''}\nSuivez-la en direct : ${url}`;
+  if(navigator.share){navigator.share({text:txt}).catch(()=>{})}else{window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener')}}
 let specId=null;
 function specBody(g){if(!g||g.statut==='terminee')return '<p class="muted">Cette partie est terminée : son rapport est dans l’Historique.</p>';
   const r=+g.round||1,ph=+g.phase||active();const T={a:tot(g,'a'),b:tot(g,'b')};
@@ -1069,6 +1076,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
   if(a==='newBattle')battleForm();
   else if(a==='newLive')liveForm();
   else if(a==='specLive')specLive(id);
+  else if(a==='shareLive'){const g=S.p.find(x=>x.id===cur);if(g)shareLive(g)}
   else if(a==='openLive'){setCur(id);renderLive();go('partie')}
   else if(a==='leaveLive'){setCur(null);renderLive()}
   else if(a==='round')setRound(+t.dataset.n);
